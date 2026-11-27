@@ -9,7 +9,7 @@ import { layerSlot } from '../../engine/compatibility';
 import { saveOutfit } from '../../storage/outfits';
 import { setPlan, markEntryWorn } from '../../storage/calendar';
 import { todayKey } from '../../storage/database';
-import { Chip, Empty, Field, Range, Segmented, Toggle } from '../../components/ui';
+import { Chip, Empty, Field, Range, ScreenHeader, Segmented, Toggle } from '../../components/ui';
 import { Sheet } from '../../components/Sheet';
 import { GarmentThumb } from '../../components/GarmentCard';
 import { Icon } from '../../components/Icons';
@@ -112,11 +112,7 @@ export default function DiscoverScreen() {
 
   return (
     <div className="page">
-      <header className="screen-head">
-        <div className="eyebrow">The outfit atelier</div>
-        <h1 className="display">Discover</h1>
-        <p className="lede">Looks composed from what you own — colour theory, formality and layering, by transparent rules.</p>
-      </header>
+      <ScreenHeader eyebrow="The outfit atelier" title="Outfits" sub="Looks composed from what you own — colour, formality and layering." />
 
       {anchor && (
         <div className="anchor">
