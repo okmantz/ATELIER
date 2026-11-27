@@ -1,3 +1,4 @@
+import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { db } from '../storage/database';
 
@@ -50,14 +51,28 @@ export function useImageUrl(id?: string): string | undefined {
       return;
     }
     let alive = true;
+    let watch: { unsubscribe(): void } | undefined;
     const entry = acquire(id);
-    if (entry.url) setUrl(entry.url);
-    else
-      entry.promise.then((u) => {
-        if (alive) setUrl(u);
+    const adopt = (u: string | undefined) => {
+      if (!alive) return;
+      setUrl(u);
+      if (u || watch) return;
+      // The picture isn't on this device yet (it is still downloading from the account): wait for it to arrive.
+      watch = liveQuery(() => db.images.get(id)).subscribe({
+        next: (rec) => {
+          if (!rec || !alive) return;
+          if (!entry.url) entry.url = URL.createObjectURL(rec.blob);
+          watch?.unsubscribe();
+          setUrl(entry.url);
+        },
+        error: () => undefined,
       });
+    };
+    if (entry.url) setUrl(entry.url);
+    else entry.promise.then(adopt);
     return () => {
       alive = false;
+      watch?.unsubscribe();
       release(id);
     };
   }, [id]);
