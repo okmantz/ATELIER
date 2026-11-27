@@ -16,7 +16,7 @@ import {
 } from '../../data/taxonomy';
 import { NAMED_COLORS, nearestColorName } from '../../data/palette';
 import { encodeCanvas, hasTransparency, loadImageCanvas, makeThumbnail, resizeCanvas } from '../../imaging/image-resize';
-import { FULL_CROP, detectSubject, type CropRect } from '../../imaging/auto-crop';
+import { FULL_CROP, analyseSubject, withMargin, type CropRect } from '../../imaging/auto-crop';
 import { buildImage, rotateAny } from '../../imaging/pipeline';
 import { CameraCapture } from '../../components/CameraCapture';
 import { ImageCropper } from '../../components/ImageCropper';
@@ -63,12 +63,20 @@ export default function GarmentEditor({ id }: { id?: string }) {
   const [aspect, setAspect] = useState('free');
   const [enhance, setEnhance] = useState(0);
   const [bgOn, setBgOn] = useState(false);
+  const [studio, setStudio] = useState(false);
+  const [tight, setTight] = useState<CropRect | null>(null);
+  const [margin, setMargin] = useState(0.05);
   const [bgStrength, setBgStrength] = useState(30);
   const [bgWarn, setBgWarn] = useState(false);
   const [processed, setProcessed] = useState<HTMLCanvasElement | null>(null);
   const [imageDirty, setImageDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [tool, setTool] = useState<'enhance' | 'bg' | null>(null);
+  const detect = (c: HTMLCanvasElement) => {
+    const info = analyseSubject(c);
+    setTight(info?.tight ?? null);
+    return info ? withMargin(info.tight, margin) : null;
+  };
   const preview = useRef<HTMLCanvasElement>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -143,12 +151,12 @@ export default function GarmentEditor({ id }: { id?: string }) {
   useEffect(() => {
     if (!work || stage !== 'edit') return;
     const t = setTimeout(() => {
-      const r = buildImage(work, { turns, angle, crop, enhance, bg: bgOn, bgStrength });
+      const r = buildImage(work, { turns, angle, crop, enhance, bg: bgOn, bgStrength, studio });
       setBgWarn(r.warn);
       setProcessed(r.canvas);
     }, 100);
     return () => clearTimeout(t);
-  }, [work, stage, turns, angle, crop, enhance, bgOn, bgStrength]);
+  }, [work, stage, turns, angle, crop, enhance, bgOn, bgStrength, studio]);
 
   // Paint the preview and suggest a colour.
   useEffect(() => {
@@ -199,10 +207,13 @@ export default function GarmentEditor({ id }: { id?: string }) {
       setWork(small);
       setTurns(0);
       setAngle(0);
-      setCrop(detectSubject(small) ?? FULL_CROP);
+      const found = detect(small);
+      setCrop(found ?? FULL_CROP);
+      if (!found) toast('Couldn’t spot the piece automatically — drag the corners to frame it.');
       setAspect('free');
       setEnhance(40);
       setBgOn(false);
+      setStudio(false);
       setTool(null);
       setImageDirty(true);
       setColorTouched(false);
@@ -224,7 +235,7 @@ export default function GarmentEditor({ id }: { id?: string }) {
 
   const autoCrop = () => {
     if (!rotated) return;
-    setCrop(detectSubject(rotated) ?? FULL_CROP);
+    setCrop(detect(rotated) ?? FULL_CROP);
     setAspect('free');
   };
 
@@ -233,7 +244,7 @@ export default function GarmentEditor({ id }: { id?: string }) {
     const nextTurns = turns + dir;
     setTurns(nextTurns);
     setImageDirty(true);
-    setCrop(detectSubject(rotateAny(work, nextTurns, angle)) ?? FULL_CROP);
+    setCrop(detect(rotateAny(work, nextTurns, angle)) ?? FULL_CROP);
   };
 
   const setAspectLock = (a: (typeof ASPECTS)[number]) => {
@@ -261,6 +272,8 @@ export default function GarmentEditor({ id }: { id?: string }) {
     setNameTouched(false);
     setColorTouched(false);
     setBgOn(false);
+    setStudio(false);
+    setTight(null);
     setEnhance(0);
     setTurns(0);
     setAngle(0);
@@ -301,7 +314,7 @@ export default function GarmentEditor({ id }: { id?: string }) {
       let images: { full: Awaited<ReturnType<typeof encodeCanvas>>; thumb: Awaited<ReturnType<typeof encodeCanvas>>; hasAlpha: boolean } | undefined;
       if (source && (imageDirty || !existing)) {
         // Full-resolution pass for the stored image.
-        const { canvas } = buildImage(source, { turns, angle, crop, enhance, bg: bgOn, bgStrength });
+        const { canvas } = buildImage(source, { turns, angle, crop, enhance, bg: bgOn, bgStrength, studio });
         const alpha = hasTransparency(canvas);
         images = { full: await encodeCanvas(resizeCanvas(canvas, 2000), alpha), thumb: await makeThumbnail(canvas, 480), hasAlpha: alpha };
       }
@@ -358,6 +371,10 @@ export default function GarmentEditor({ id }: { id?: string }) {
   // ---- crop -----------------------------------------------------------------------------------
   if (stage === 'crop' && rotated) {
     const lock = ASPECTS.find((a) => a.id === aspect)?.v ?? null;
+    const sf = source && work ? source.width / work.width : 1;
+    const cropW = Math.round(rotated.width * crop.w * sf);
+    const cropH = Math.round(rotated.height * crop.h * sf);
+    const lowRes = Math.min(cropW, cropH) < 640;
     return (
       <div className="cropscreen">
         {inputs}
@@ -371,7 +388,9 @@ export default function GarmentEditor({ id }: { id?: string }) {
           </button>
         </header>
         <div className="crop-stage">
-          <ImageCropper canvas={rotated} crop={crop} aspect={lock} onChange={(c) => { setCrop(c); setImageDirty(true); }} />
+          <ImageCropper canvas={rotated} crop={crop} aspect={lock} snap={tight} onChange={(c) => { setCrop(c); setImageDirty(true); }} />
+          {lowRes && <span className="crop-warn">Low resolution — move closer or crop less</span>}
+          <span className="crop-size">{cropW} × {cropH}</span>
         </div>
         <div className="crop-tools">
           <div className="crop-row">
@@ -395,6 +414,13 @@ export default function GarmentEditor({ id }: { id?: string }) {
               </button>
             ))}
           </div>
+          {tight && (
+            <label className="straighten">
+              <span>Margin</span>
+              <Range label="Margin around the piece" value={Math.round(margin * 100)} min={0} max={25} onChange={(v) => { setMargin(v / 100); setCrop(withMargin(tight, v / 100)); setAspect('free'); setImageDirty(true); }} />
+              <b>{Math.round(margin * 100)}%</b>
+            </label>
+          )}
           <label className="straighten">
             <span>Straighten</span>
             <Range label="Straighten" value={Math.round(angle * 2)} min={-30} max={30} onChange={(v) => { setAngle(v / 2); setImageDirty(true); }} />
@@ -478,8 +504,11 @@ export default function GarmentEditor({ id }: { id?: string }) {
           <button type="button" className={`tool${enhance > 0 ? ' on' : ''}`} onClick={() => { setTool(tool === 'enhance' ? null : 'enhance'); if (enhance === 0) { setEnhance(40); setImageDirty(true); } }}>
             <Icon name="wand" size={18} /> Enhance
           </button>
-          <button type="button" className={`tool${bgOn ? ' on' : ''}`} onClick={() => { setBgOn((b) => !b); setTool('bg'); setImageDirty(true); }}>
+          <button type="button" className={`tool${bgOn ? ' on' : ''}`} onClick={() => { setBgOn((b) => !b); setStudio(false); setTool('bg'); setImageDirty(true); }}>
             <Icon name="sparkle" size={18} /> Erase backdrop
+          </button>
+          <button type="button" className={`tool${studio ? ' on' : ''}`} onClick={() => { setStudio((v) => !v); setBgOn(false); setTool('bg'); setImageDirty(true); }}>
+            <Icon name="star" size={18} /> Studio clean
           </button>
           <button type="button" className="tool" onClick={() => setStage('camera')}>
             <Icon name="camera" size={18} /> Retake
@@ -497,7 +526,7 @@ export default function GarmentEditor({ id }: { id?: string }) {
             <p className="hint">Balances light and contrast and sharpens detail without shifting colours.</p>
           </div>
         )}
-        {bgOn && (
+        {(bgOn || studio) && (
           <div className="subpanel">
             <label>
               <span className="eyebrow">Backdrop strength</span>
@@ -506,7 +535,9 @@ export default function GarmentEditor({ id }: { id?: string }) {
             <p className="hint">
               {bgWarn
                 ? 'That would erase almost the whole photo. Lower the strength, or use a contrasting backdrop.'
-                : 'Works best on a plain backdrop that differs from the garment. Raise the strength to remove shadows.'}
+                : studio
+                  ? 'Keeps the photo but replaces the surface with one clean studio tone and a soft shadow.'
+                  : 'Works best on a plain backdrop that differs from the garment. Raise the strength to remove shadows.'}
             </p>
           </div>
         )}
