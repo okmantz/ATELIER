@@ -1,13 +1,15 @@
 import { ART } from './art';
-import { type Art, place, svgDoc } from './art/core';
+import { type Art, type Look, place, svgDoc } from './art/core';
+import { studioFinish } from './art/studio';
 import type { PieceDef, Variant } from './catalog';
-import { fieldsFor, pieceName } from './catalog';
+import { TYPES, fieldsFor, pieceName } from './catalog';
+import type { ArtKind } from './art';
 import { addGarment } from '../storage/garments';
 import { encodeCanvas, makeThumbnail, newCanvas, ctx2d } from '../imaging/image-resize';
 import { trimToContent } from '../imaging/image-import';
 
 export function pieceArt(v: Variant, piece: PieceDef, uid: string): Art {
-  return ART[piece.art](v.look, uid);
+  return studioFinish(ART[piece.art](v.look, uid), uid, v.look);
 }
 
 /** One illustration for a whole catalogue entry. Suits are shown as the full set. */
@@ -41,14 +43,15 @@ export function previewUrl(v: Variant): string {
   let u = cache.get(v.key);
   if (!u) {
     const art = previewArt(v, 'c' + cache.size);
-    u = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgDoc(art, 14))}`;
+    u = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgDoc(art, 36))}`;
     cache.set(v.key, u);
   }
   return u;
 }
 
 export async function rasterize(art: Art, maxDim = 1400): Promise<HTMLCanvasElement> {
-  const svg = svgDoc(art, 10);
+  const PAD = 48; // room for the studio finish's soft shadow
+  const svg = svgDoc(art, PAD);
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   try {
@@ -56,8 +59,8 @@ export async function rasterize(art: Art, maxDim = 1400): Promise<HTMLCanvasElem
     img.decoding = 'async';
     img.src = url;
     await img.decode();
-    const w = art.w + 20;
-    const h = art.h + 20;
+    const w = art.w + PAD * 2;
+    const h = art.h + PAD * 2;
     const s = maxDim / Math.max(w, h);
     const c = newCanvas(w * s, h * s);
     const x = ctx2d(c);
@@ -85,6 +88,13 @@ export async function addVariantToWardrobe(v: Variant, favorite = false): Promis
     await addGarment({ fields, full, thumb, hasAlpha: true });
   }
   return v.type.pieces.length;
+}
+
+/** Renders any garment kind in a given colour with the studio finish (used by the sample wardrobe). */
+export async function renderKind(kind: ArtKind, hex: string, pattern?: Look['pattern']): Promise<HTMLCanvasElement> {
+  const t = TYPES.find((x) => x.pieces[0].art === kind);
+  const look: Look = { base: hex, pattern: pattern ?? t?.pattern ?? 'solid', metal: t?.metal };
+  return rasterize(studioFinish(ART[kind](look, 'k'), 'k', look));
 }
 
 export { pieceName };
