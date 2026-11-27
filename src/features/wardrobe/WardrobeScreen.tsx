@@ -51,8 +51,7 @@ export default function WardrobeScreen() {
   const garments = useGarments();
   const [cat, setCat] = useState<GarmentCategory | 'all'>('all');
   const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+    const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [drawer, setDrawer] = useState(false);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
 
@@ -86,23 +85,28 @@ export default function WardrobeScreen() {
   return (
     <div className="page">
       <header className="screen-head">
-        <div className="eyebrow">The archive</div>
         <div className="head-row">
-          <h1 className="display">Wardrobe</h1>
-          <div className="head-actions">
-            <button type="button" className={`icon-btn${searching ? ' on' : ''}`} aria-label="Search" onClick={() => setSearching((s) => !s)}>
-              <Icon name="search" />
-            </button>
-            <button type="button" className={`icon-btn${nFilters ? ' on' : ''}`} aria-label="Filters" onClick={() => setDrawer(true)}>
-              <Icon name="filter" />
-              {nFilters > 0 && <span className="pip">{nFilters}</span>}
-            </button>
+          <div>
+            <div className="eyebrow">Your collection</div>
+            <h1 className="display">Wardrobe</h1>
           </div>
+          <span className="count-pill">{garments ? counts.all : '–'} {counts.all === 1 ? 'piece' : 'pieces'}</span>
         </div>
-        <p className="lede">{garments ? `${counts.all} pieces, composed.` : ' '}</p>
-        {searching && (
-          <input className="input search" autoFocus placeholder="Search name, brand, type…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        )}
+        <div className="search-row">
+          <label className="searchbar">
+            <Icon name="search" size={18} />
+            <input placeholder="Search name, brand, type…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search wardrobe" />
+            {query && (
+              <button type="button" className="icon-btn sm" onClick={() => setQuery('')} aria-label="Clear search">
+                <Icon name="close" size={16} />
+              </button>
+            )}
+          </label>
+          <button type="button" className={`icon-btn boxed${nFilters ? ' on' : ''}`} aria-label="Filters" onClick={() => setDrawer(true)}>
+            <Icon name="filter" />
+            {nFilters > 0 && <span className="pip">{nFilters}</span>}
+          </button>
+        </div>
         <Segmented<GenderFocus>
           small
           value={settings.genderFocus}
@@ -130,10 +134,13 @@ export default function WardrobeScreen() {
 
       {empty ? (
         <Empty
-          title="Begin your archive."
+          title="Start your wardrobe."
           action={
             <>
-              <button type="button" className="btn primary" onClick={() => navigate('/garment/new')}>
+              <button type="button" className="btn primary" onClick={() => navigate('/catalog')}>
+                <Icon name="hanger" size={18} /> Choose from the catalog
+              </button>
+              <button type="button" className="btn ghost" onClick={() => navigate('/garment/new')}>
                 <Icon name="camera" size={18} /> Photograph a piece
               </button>
               <button type="button" className="btn ghost" onClick={loadSamples} disabled={!!loadingSample}>
@@ -142,7 +149,7 @@ export default function WardrobeScreen() {
             </>
           }
         >
-          Catalogue each garment with a photo, then let ATELIER compose layered outfits for men and women — entirely on your device, no account, no AI.
+          Pick pieces from the catalog or photograph your own, then let ATELIER compose layered outfits for men and women — entirely on your device, no account, no AI.
         </Empty>
       ) : visible.length === 0 ? (
         <Empty
@@ -170,10 +177,6 @@ export default function WardrobeScreen() {
           ))}
         </div>
       )}
-
-      <button type="button" className="fab" onClick={() => navigate('/garment/new')} aria-label="Add garment">
-        <Icon name="plus" size={26} />
-      </button>
 
       <FilterDrawer open={drawer} onClose={() => setDrawer(false)} filters={filters} onChange={setFilters} />
     </div>
