@@ -8,7 +8,7 @@ import { Sheet } from '../../components/Sheet';
 import { Icon } from '../../components/Icons';
 import { LayoutPreview } from '../../components/LayoutPreview';
 import { GarmentThumb } from '../../components/GarmentCard';
-import { IconButton } from '../../components/ui';
+import { IconButton, ScreenHeader } from '../../components/ui';
 import { GarmentPicker } from '../outfit-studio/GarmentPicker';
 import { layoutFlatlay } from '../outfit-studio/layouts';
 
@@ -69,11 +69,7 @@ export default function CalendarScreen() {
 
   return (
     <div className="page">
-      <header className="screen-head">
-        <div className="eyebrow">The diary</div>
-        <h1 className="display">Calendar</h1>
-        <p className="lede">Plan what you’ll wear and keep an honest record of what you did.</p>
-      </header>
+      <ScreenHeader eyebrow="The diary" title="Plan" sub="Plan what you’ll wear and keep a record of what you did." />
 
       <div className="month-bar">
         <IconButton icon="left" label="Previous month" onClick={() => shift(-1)} />
