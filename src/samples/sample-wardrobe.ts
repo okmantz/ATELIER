@@ -4,6 +4,17 @@ import { addGarment } from '../storage/garments';
 import { encodeCanvas, makeThumbnail } from '../imaging/image-resize';
 import { trimToContent } from '../imaging/image-import';
 import { renderSilhouette, SHAPE_FOR_SUB } from './silhouettes';
+import { renderKind } from '../catalog/render';
+import type { ArtKind } from '../catalog/art';
+
+const ART_FOR_SUB: Record<string, ArtKind> = {
+  'T-shirt': 'tee', Polo: 'polo', 'Dress shirt': 'dressShirt', 'Oxford shirt': 'oxfordShirt', Sweater: 'sweater', Cardigan: 'cardigan',
+  Turtleneck: 'turtleneck', Blazer: 'blazer', Overcoat: 'overcoat', Overshirt: 'overshirt', 'Leather jacket': 'leatherJacket', Jeans: 'jeans',
+  Chinos: 'chinos', 'Dress trousers': 'dressTrousers', Shorts: 'shorts', Sneakers: 'sneaker', Loafers: 'loafer', Oxfords: 'oxford',
+  'Chelsea boots': 'chelsea', Watch: 'watch', Belt: 'dressBelt', Tie: 'tie', Scarf: 'scarf', Blouse: 'blouse', Camisole: 'tank',
+  'Long-sleeve tee': 'longTee', 'Trench coat': 'trench', 'Wool coat': 'woolCoat', 'Wide-leg trousers': 'wideLeg', 'Midi skirt': 'midiSkirt',
+  Dress: 'dress', Pumps: 'pump', Flats: 'flat', 'Ankle boots': 'ankleBoot', Necklace: 'necklace', Bag: 'bag',
+};
 
 type P = SeasonName;
 const ALL4: P[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -102,10 +113,10 @@ export async function loadSampleWardrobe(onProgress?: (done: number, total: numb
       favorite: !!s.fav,
       sample: true,
     };
-    const canvas = trimToContent(
-      renderSilhouette(SHAPE_FOR_SUB[s.s] ?? 'tee', s.hex, s.p === 'striped' ? 'striped' : s.p === 'checked' ? 'checked' : 'solid'),
-      14,
-    );
+    const kind = ART_FOR_SUB[s.s];
+    const canvas = kind
+      ? await renderKind(kind, s.hex, s.p === 'striped' ? 'stripe' : undefined)
+      : trimToContent(renderSilhouette(SHAPE_FOR_SUB[s.s] ?? 'tee', s.hex, s.p === 'striped' ? 'striped' : s.p === 'checked' ? 'checked' : 'solid'), 14);
     const full = await encodeCanvas(canvas, true);
     const thumb = await makeThumbnail(canvas, 360);
     await addGarment({ fields, full, thumb, hasAlpha: true });
