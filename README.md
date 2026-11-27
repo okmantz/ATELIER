@@ -1,6 +1,6 @@
 # ATELIER — Digital Wardrobe & Outfit Studio
 
-A private, offline-first wardrobe for **men and women**. Catalogue every piece you own, let a transparent rules engine compose **multi-layered outfits**, and arrange them as flat-lay boards or on a mannequin. No account, no cloud, no AI, no subscription — everything runs on your phone and is stored on your device.
+A private, offline-first wardrobe for **men and women**. Catalogue every piece you own, let a transparent rules engine compose **multi-layered outfits**, and arrange them as flat-lay boards or on a mannequin. Sign in to save your wardrobe to your own account (free Firebase setup below) so it survives cleared browser storage and follows you across devices. No AI, no subscription.
 
 > A wardrobe, composed.
 
@@ -86,3 +86,20 @@ tests/            colour, generator and storage/backup tests
 ## Roadmap ideas
 
 Back-view mannequin · manual brush eraser · weather ranges · user-rated looks feeding the preference score · outfit-of-the-day reminders · multi-device sync via export/import.
+
+
+## Accounts & cloud saving
+
+ATELIER is local-first: every change is written to the device instantly, then uploaded to your account in the background (queued while offline, retried automatically). Each account has its own separate wardrobe, and signing in on a new phone — or after the browser wiped its storage — restores everything.
+
+One-time setup (free, ~5 minutes) — full steps are in `src/account/firebase-config.ts`:
+1. Create a Firebase project; enable **Authentication → Email/Password** (and Google if wanted).
+2. Create a **Firestore** database and publish the rules in `firestore.rules`.
+3. Paste your web app config into `src/account/firebase-config.ts`.
+4. Add `okmantz.github.io` under Authentication → Settings → Authorized domains.
+
+Until the config is pasted the app still works, saving only in the browser. Pieces you already added are moved into your account the first time you sign in.
+
+## Catalogue pictures
+
+Suits, blazers, waistcoats and dress trousers use real studio-photo detail (cut from the reference render) tinted to each colour. Other pieces are still generated vector art. To upgrade any piece with a photo, run `tools/extract_photo_base.py`, drop `<kind>.webp` into `public/catalog-photos/` and list the kind in `manifest.json`.
