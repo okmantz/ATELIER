@@ -145,7 +145,7 @@ export default function CatalogScreen() {
         </div>
         <label className="searchbar">
           <Icon name="search" size={18} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search — try “blue 3-piece suit” or “brown belt”" inputMode="search" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search suits, belts, loafers…" inputMode="search" />
           {query && (
             <button type="button" className="icon-btn sm" onClick={() => setQuery('')} aria-label="Clear search">
               <Icon name="close" size={16} />
