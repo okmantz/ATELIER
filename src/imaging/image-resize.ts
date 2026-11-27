@@ -33,25 +33,35 @@ async function decode(file: Blob): Promise<{ src: CanvasImageSource; w: number; 
 }
 
 /** Decode a photo (honouring EXIF rotation) and downscale so the longest edge is at most maxDim. */
-export async function loadImageCanvas(file: Blob, maxDim = 1600): Promise<HTMLCanvasElement> {
+export async function loadImageCanvas(file: Blob, maxDim = 2400): Promise<HTMLCanvasElement> {
   const d = await decode(file);
-  const scale = Math.min(1, maxDim / Math.max(d.w, d.h));
-  const c = newCanvas(d.w * scale, d.h * scale);
-  const x = ctx2d(c);
-  x.imageSmoothingQuality = 'high';
-  x.drawImage(d.src, 0, 0, c.width, c.height);
+  const full = newCanvas(d.w, d.h);
+  const fx = ctx2d(full);
+  fx.imageSmoothingQuality = 'high';
+  fx.drawImage(d.src, 0, 0);
   d.close?.();
-  return c;
+  return resizeCanvas(full, maxDim);
 }
 
+/** Downscale in halving steps — much crisper than a single big jump from a 12 MP photo. */
 export function resizeCanvas(src: HTMLCanvasElement, maxDim: number): HTMLCanvasElement {
-  const scale = Math.min(1, maxDim / Math.max(src.width, src.height));
-  if (scale >= 1) return src;
-  const c = newCanvas(src.width * scale, src.height * scale);
-  const x = ctx2d(c);
+  const target = Math.min(1, maxDim / Math.max(src.width, src.height));
+  if (target >= 1) return src;
+  let cur = src;
+  let scale = 1;
+  while (scale * 0.5 > target) {
+    const c = newCanvas(cur.width * 0.5, cur.height * 0.5);
+    const x = ctx2d(c);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(cur, 0, 0, c.width, c.height);
+    cur = c;
+    scale *= 0.5;
+  }
+  const out = newCanvas(src.width * target, src.height * target);
+  const x = ctx2d(out);
   x.imageSmoothingQuality = 'high';
-  x.drawImage(src, 0, 0, c.width, c.height);
-  return c;
+  x.drawImage(cur, 0, 0, out.width, out.height);
+  return out;
 }
 
 export function hasTransparency(c: HTMLCanvasElement): boolean {
@@ -66,7 +76,7 @@ export function canvasToBlob(c: HTMLCanvasElement, type: string, quality?: numbe
 
 /** WebP where supported (keeps transparency, small), otherwise PNG for cut-outs and JPEG for photos. */
 export async function encodeCanvas(c: HTMLCanvasElement, alpha = hasTransparency(c)): Promise<EncodedImage> {
-  let blob = await canvasToBlob(c, 'image/webp', 0.9);
+  let blob = await canvasToBlob(c, 'image/webp', 0.92);
   if (!blob || blob.type !== 'image/webp') {
     blob = alpha ? await canvasToBlob(c, 'image/png') : await canvasToBlob(c, 'image/jpeg', 0.9);
   }
@@ -74,6 +84,6 @@ export async function encodeCanvas(c: HTMLCanvasElement, alpha = hasTransparency
   return { blob, width: c.width, height: c.height };
 }
 
-export async function makeThumbnail(c: HTMLCanvasElement, maxDim = 360): Promise<EncodedImage> {
+export async function makeThumbnail(c: HTMLCanvasElement, maxDim = 480): Promise<EncodedImage> {
   return encodeCanvas(resizeCanvas(c, maxDim));
 }

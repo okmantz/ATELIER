@@ -82,15 +82,34 @@ export function removeBackground(src: HTMLCanvasElement, strength: number): HTML
   }
   if (tail > w * h * 0.93) return null;
 
-  // Soften the cut edge: pixels touching the removed area become semi-transparent.
+  // Soft, de-fringed cut edge: two rings of pixels next to the removed area get a graded alpha
+  // and have the backdrop colour subtracted, so cut-outs don't carry a halo.
   const out = new Uint8ClampedArray(d);
-  for (let p = 0; p < w * h; p++) {
-    const i = p * 4 + 3;
-    if (removed[p]) { out[i] = 0; continue; }
+  const ring = new Uint8Array(w * h); // 1 = touches removed, 2 = one step further in
+  const nb = (p: number, test: (q: number) => boolean) => {
     const x = p % w;
-    const touches =
-      (x > 0 && removed[p - 1]) || (x < w - 1 && removed[p + 1]) || (p >= w && removed[p - w]) || (p < w * (h - 1) && removed[p + w]);
-    if (touches) out[i] = Math.min(out[i], 140);
+    return (x > 0 && test(p - 1)) || (x < w - 1 && test(p + 1)) || (p >= w && test(p - w)) || (p < w * (h - 1) && test(p + w));
+  };
+  for (let p = 0; p < w * h; p++) if (!removed[p] && nb(p, (q) => removed[q] === 1)) ring[p] = 1;
+  for (let p = 0; p < w * h; p++) if (!removed[p] && !ring[p] && nb(p, (q) => ring[q] === 1)) ring[p] = 2;
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4;
+    if (removed[p]) {
+      out[i + 3] = 0;
+      continue;
+    }
+    if (!ring[p]) continue;
+    const dr = d[i] - r, dg = d[i + 1] - g, db_ = d[i + 2] - b;
+    const dist = Math.sqrt(dr * dr + dg * dg + db_ * db_);
+    const ramp = Math.max(0, Math.min(1, (dist - thr * 0.5) / (thr * 0.9 + 1)));
+    const a = ring[p] === 1 ? Math.max(0.3, Math.min(0.85, ramp)) : Math.max(0.75, Math.min(1, ramp + 0.35));
+    if (ring[p] === 1) {
+      for (let k = 0; k < 3; k++) {
+        const bgv = k === 0 ? r : k === 1 ? g : b;
+        out[i + k] = Math.max(0, Math.min(255, (d[i + k] - bgv * (1 - a)) / a));
+      }
+    }
+    out[i + 3] = Math.round(out[i + 3] * a);
   }
   const c = newCanvas(w, h);
   ctx2d(c).putImageData(new ImageData(out, w, h), 0, 0);
