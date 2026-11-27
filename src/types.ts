@@ -48,8 +48,18 @@ export interface Garment {
   wearCount: number;
   lastWorn?: string;
   sample?: boolean;
+  /** Set while a catalogue piece is showing its instant preview and its high-resolution picture is still being prepared. */
+  pending?: 'render';
+  /** What to draw when the high-resolution picture is prepared (catalogue pieces only). */
+  render?: RenderSpec;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RenderSpec {
+  typeId: string;
+  piece: number;
+  color: { name: string; hex: string; pattern?: string; accent?: string; metal?: 'silver' | 'gold' | 'gunmetal'; word?: string };
 }
 
 export type GarmentFields = Omit<
