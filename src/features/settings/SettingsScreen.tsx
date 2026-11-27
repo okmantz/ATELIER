@@ -11,7 +11,7 @@ import { DEFAULT_WEIGHTS } from '../../engine/outfit-scorer';
 import type { GenderFocus, Weights } from '../../types';
 import { Sheet } from '../../components/Sheet';
 import { Icon } from '../../components/Icons';
-import { Field, Range, Segmented, Toggle } from '../../components/ui';
+import { Field, Range, ScreenHeader, Segmented, Toggle } from '../../components/ui';
 import { StatisticsPanel } from '../statistics/StatisticsPanel';
 
 const fmtBytes = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} KB`);
@@ -93,10 +93,7 @@ export default function SettingsScreen() {
 
   return (
     <div className="page">
-      <header className="screen-head">
-        <div className="eyebrow">Preferences</div>
-        <h1 className="display">Settings</h1>
-      </header>
+      <ScreenHeader eyebrow="Preferences" title="Settings" back settings={false} />
 
       <Section eyebrow="Your collection" title="Insights">
         <StatisticsPanel garments={garments ?? []} />
