@@ -1,0 +1,4 @@
+{
+  "_note": "Garment kinds that have a studio photo. Add <kind>.webp here (see tools/extract_photo_base.py) and list the kind below.",
+  "kinds": ["blazer", "waistcoat", "dressTrousers"]
+}
