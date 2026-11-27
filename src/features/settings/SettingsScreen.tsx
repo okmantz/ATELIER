@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useApp } from '../../app/AppContext';
+import { useAccount } from '../../account/AccountContext';
 import { useGarments } from '../../storage/useLive';
 import { estimateStorage, requestPersistence, todayKey } from '../../storage/database';
 import { exportWardrobe, restoreWardrobe } from '../../storage/backup';
@@ -34,6 +35,109 @@ const WEIGHT_LABELS: Record<keyof Weights, string> = {
   preference: 'Personal favourites',
   underused: 'Under-used bonus',
 };
+
+function syncLabel(st: { state: string; pending: number; error?: string }): string {
+  switch (st.state) {
+    case 'synced':
+      return st.pending ? `Saving ${st.pending} ${st.pending === 1 ? 'change' : 'changes'}…` : 'Everything is saved to your account';
+    case 'syncing':
+      return st.pending ? `Saving ${st.pending} ${st.pending === 1 ? 'change' : 'changes'}…` : 'Connecting…';
+    case 'offline':
+      return st.pending ? `Offline — ${st.pending} ${st.pending === 1 ? 'change' : 'changes'} will save when you’re back online` : 'Offline — saved on this device';
+    case 'error':
+      return st.error ?? 'Couldn’t save to your account';
+    default:
+      return 'Not connected';
+  }
+}
+
+function AccountSection() {
+  const { mode, user, sync, cloudAvailable, signOut, flush, syncNow, openSignIn } = useAccount();
+  const { confirm, toast } = useApp();
+  const [busy, setBusy] = useState(false);
+
+  if (mode === 'local') {
+    return (
+      <Section eyebrow="Account" title="Save to your account">
+        <div className="acct-card">
+          {cloudAvailable ? (
+            <>
+              <p className="acct-warn">
+                <b>You’re not signed in.</b> Your wardrobe is kept only in this browser, so it can disappear if the browser clears its storage. Sign in to save it to your account and use it on every device — your existing pieces move across automatically.
+              </p>
+              <button type="button" className="btn primary" onClick={openSignIn}>
+                Sign in or create an account
+              </button>
+            </>
+          ) : (
+            <p className="acct-warn">
+              <b>Cloud saving isn’t switched on yet.</b> Your wardrobe is kept only in this browser. To save it to an account, add your free Firebase project to <code>src/account/firebase-config.ts</code> (steps are in the README).
+            </p>
+          )}
+        </div>
+      </Section>
+    );
+  }
+
+  const doSignOut = async () => {
+    setBusy(true);
+    try {
+      const left = await flush();
+      const ok = await confirm({
+        title: 'Sign out?',
+        message:
+          left > 0
+            ? `${left} ${left === 1 ? 'change hasn’t' : 'changes haven’t'} reached your account yet (you may be offline). They stay safe on this device and upload the next time you sign in here.`
+            : 'Everything is saved to your account. Sign back in any time to see your wardrobe.',
+        confirmLabel: 'Sign out',
+        danger: left > 0,
+      });
+      if (ok) await signOut();
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Section eyebrow="Account" title="Your account">
+      <div className="acct-card">
+        <div className="acct-row">
+          <div className="acct-who">
+            <b>{user?.email ?? user?.name ?? 'Signed in'}</b>
+            <small>Wardrobe saved to this account</small>
+          </div>
+        </div>
+        <span className="sync-pill">
+          <i className={`sync-dot ${sync.state === 'synced' && sync.pending ? 'syncing' : sync.state}`} />
+          {syncLabel(sync)}
+        </span>
+        <div className="btn-stack">
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await syncNow();
+                toast('Sync complete.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Sync now
+          </button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => void doSignOut()}>
+            Sign out
+          </button>
+        </div>
+      </div>
+    </Section>
+  );
+}
 
 export default function SettingsScreen() {
   const { settings, updateSettings, toast, confirm } = useApp();
@@ -95,6 +199,8 @@ export default function SettingsScreen() {
     <div className="page">
       <ScreenHeader eyebrow="Preferences" title="Settings" back settings={false} />
 
+      <AccountSection />
+
       <Section eyebrow="Your collection" title="Insights">
         <StatisticsPanel garments={garments ?? []} />
       </Section>
@@ -144,7 +250,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Section eyebrow="Your data" title="Storage & backup">
-        <p className="hint">Everything lives in this browser on this device — no account, no cloud. Clearing site data or uninstalling the browser can erase it, so export a backup regularly.</p>
+        <p className="hint">Signed in, your wardrobe is also saved to your account. A backup file is still a good second copy — and it’s the only safety net if you use ATELIER without an account, because clearing site data or uninstalling the browser can erase what’s stored here.</p>
         {storage && (
           <div className="storage">
             <div className="bar">
