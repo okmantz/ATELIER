@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AppSettings, OutfitScene } from '../types';
 import { DEFAULT_SETTINGS, loadSettings, mergeSettings, saveSettings } from '../storage/settings';
 import { requestPersistence } from '../storage/database';
+import { processPendingRenders } from '../catalog/render';
+import { loadPhotoManifest } from '../catalog/photo';
 
 interface ConfirmOptions {
   title: string;
@@ -62,6 +64,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       .finally(() => setReady(true));
     void requestPersistence();
+    // Finish any catalogue pictures that were still being prepared when the app was last closed.
+    void loadPhotoManifest().then(() => processPendingRenders());
   }, []);
 
   useEffect(() => {

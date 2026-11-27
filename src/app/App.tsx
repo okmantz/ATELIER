@@ -1,4 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { AccountProvider, useAccount } from '../account/AccountContext';
+import AuthScreen from '../account/AuthScreen';
 import { AppProvider, useApp } from './AppContext';
 import { matchRoute } from './routes';
 import { BottomNavigation } from '../components/BottomNavigation';
@@ -15,7 +17,14 @@ import SettingsScreen from '../features/settings/SettingsScreen';
 const StudioEditor = lazy(() => import('../features/outfit-studio/StudioEditor'));
 
 function Shell() {
-  const { route, navigate } = useApp();
+  const { route, navigate, toast } = useApp();
+  const { notice, clearNotice } = useAccount();
+  useEffect(() => {
+    if (notice) {
+      toast(notice);
+      clearNotice();
+    }
+  }, [notice, toast, clearNotice]);
   const [addOpen, setAddOpen] = useState(false);
   const m = matchRoute(route);
   const editKey = m.name === 'garment-edit' ? `edit-${m.param}` : m.name === 'garment-new' ? `new-${route}` : m.name;
@@ -44,10 +53,22 @@ function Shell() {
   );
 }
 
-export default function App() {
+function Gate() {
+  const { phase, dbName } = useAccount();
+  if (phase === 'boot') return <div className="boot"><span className="serif">ATELIER</span></div>;
+  if (phase === 'auth') return <AuthScreen />;
+  // Keyed by database: signing in/out or switching account re-mounts everything on the right wardrobe.
   return (
-    <AppProvider>
+    <AppProvider key={dbName}>
       <Shell />
     </AppProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <AccountProvider>
+      <Gate />
+    </AccountProvider>
   );
 }
