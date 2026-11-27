@@ -12,6 +12,36 @@ export function autoEnhance(src: HTMLCanvasElement, amount: number): HTMLCanvasE
   const d = img.data;
   const k = Math.min(1, amount / 100);
 
+  // Neutral-backdrop white balance: if the surface the piece lies on is nearly grey/white, a colour
+  // cast on it (warm indoor light, cool shade) is removed from the whole picture.
+  {
+    const rs: number[] = [], gs: number[] = [], bs: number[] = [];
+    const t = Math.max(2, Math.round(Math.min(w, h) * 0.01));
+    const grab = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      if (d[i + 3] > 200) { rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]); }
+    };
+    for (let q = 0; q < t; q++) {
+      for (let x = 0; x < w; x += 4) { grab(x, q); grab(x, h - 1 - q); }
+      for (let y = 0; y < h; y += 4) { grab(q, y); grab(w - 1 - q, y); }
+    }
+    const md = (a: number[]) => (a.length ? [...a].sort((p, q) => p - q)[a.length >> 1] : 0);
+    const br = md(rs), bg = md(gs), bb = md(bs);
+    const lum = (br + bg + bb) / 3;
+    const spread = Math.max(br, bg, bb) - Math.min(br, bg, bb);
+    if (rs.length > 20 && lum > 95 && spread < 46 && spread > 3) {
+      const gr = Math.max(0.86, Math.min(1.16, lum / Math.max(1, br)));
+      const gg = Math.max(0.86, Math.min(1.16, lum / Math.max(1, bg)));
+      const gb = Math.max(0.86, Math.min(1.16, lum / Math.max(1, bb)));
+      const m = 0.85 * k;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = Math.min(255, d[i] * (1 + (gr - 1) * m));
+        d[i + 1] = Math.min(255, d[i + 1] * (1 + (gg - 1) * m));
+        d[i + 2] = Math.min(255, d[i + 2] * (1 + (gb - 1) * m));
+      }
+    }
+  }
+
   // Luminance histogram (opaque pixels only).
   const hist = new Uint32Array(256);
   let n = 0;

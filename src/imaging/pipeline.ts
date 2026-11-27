@@ -1,5 +1,5 @@
 import { ctx2d, newCanvas } from './image-resize';
-import { removeBackground, rotateQuarter, trimToContent } from './image-import';
+import { cleanBackdrop, removeBackground, rotateQuarter, trimToContent } from './image-import';
 import { autoEnhance } from './enhance';
 import { cropRect, type CropRect } from './auto-crop';
 
@@ -12,6 +12,8 @@ export interface EditState {
   enhance: number;
   bg: boolean;
   bgStrength: number;
+  /** Keep the photo but even out the backdrop to one calm studio tone (alternative to cut-out). */
+  studio?: boolean;
 }
 
 /** Rotate by quarter turns, then straighten by a small angle, keeping the largest clean rectangle. */
@@ -41,6 +43,10 @@ export function buildImage(source: HTMLCanvasElement, st: EditState): { canvas: 
   if (st.bg) {
     const r = removeBackground(c, st.bgStrength);
     if (r) c = trimToContent(r, 18);
+    else warn = true;
+  } else if (st.studio) {
+    const r = cleanBackdrop(c, st.bgStrength);
+    if (r) c = r;
     else warn = true;
   }
   return { canvas: c, warn };
