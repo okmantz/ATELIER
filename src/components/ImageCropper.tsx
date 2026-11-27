@@ -10,7 +10,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
  * Draggable crop box over an image. Works in image fractions, supports move, edge and corner
  * handles and an optional aspect lock (width / height in image pixels).
  */
-export function ImageCropper({ canvas, crop, onChange, aspect }: { canvas: HTMLCanvasElement; crop: CropRect; onChange: (c: CropRect) => void; aspect: number | null }) {
+export function ImageCropper({ canvas, crop, onChange, aspect, snap }: { canvas: HTMLCanvasElement; crop: CropRect; onChange: (c: CropRect) => void; aspect: number | null; snap?: CropRect | null }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const url = useMemo(() => canvas.toDataURL('image/jpeg', 0.92), [canvas]);
@@ -37,7 +37,7 @@ export function ImageCropper({ canvas, crop, onChange, aspect }: { canvas: HTMLC
 
   const hit = (px: number, py: number): Mode | null => {
     const x0 = ox + crop.x * dw, y0 = oy + crop.y * dh, x1 = x0 + crop.w * dw, y1 = y0 + crop.h * dh;
-    const r = 30;
+    const r = 34;
     const near = (a: number, b: number) => Math.abs(a - b) < r;
     const inX = px > x0 - r && px < x1 + r;
     const inY = py > y0 - r && py < y1 + r;
@@ -105,6 +105,14 @@ export function ImageCropper({ canvas, crop, onChange, aspect }: { canvas: HTMLC
       }
       x = nx; y = ny; w = nr - nx; h = nb - ny;
     }
+    // Magnetic edges: when no aspect is locked, an edge dragged close to the detected garment edge clicks onto it.
+    if (snap && !aspect && d.mode !== 'move') {
+      const T = 0.012;
+      if (d.mode.includes('l') && Math.abs(x - snap.x) < T) { w += x - snap.x; x = snap.x; }
+      if (d.mode.includes('t') && Math.abs(y - snap.y) < T) { h += y - snap.y; y = snap.y; }
+      if (d.mode.includes('r') && d.mode !== 'l' && Math.abs(x + w - (snap.x + snap.w)) < T) w = snap.x + snap.w - x;
+      if (d.mode.includes('b') && d.mode !== 'tl' && Math.abs(y + h - (snap.y + snap.h)) < T) h = snap.y + snap.h - y;
+    }
     onChange({ x, y, w, h });
   };
 
@@ -117,6 +125,7 @@ export function ImageCropper({ canvas, crop, onChange, aspect }: { canvas: HTMLC
       {box.w > 0 && (
         <>
           <img src={url} alt="" draggable={false} style={{ left: ox, top: oy, width: dw, height: dh }} />
+          {snap && <div className="snap-box" style={{ left: ox + snap.x * dw, top: oy + snap.y * dh, width: snap.w * dw, height: snap.h * dh }} />}
           <div className="crop-box" style={{ left: ox + crop.x * dw, top: oy + crop.y * dh, width: crop.w * dw, height: crop.h * dh }}>
             <span className="thirds" />
             <i className="h tl" />

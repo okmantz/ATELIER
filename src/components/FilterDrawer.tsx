@@ -1,4 +1,4 @@
-import type { SeasonName, LayerSlot } from '../types';
+import type { SeasonName, LayerSlot, GenderFocus } from '../types';
 import { COLOR_FAMILIES, type ColorFamily } from '../engine/color-harmony';
 import { SEASONS } from '../data/taxonomy';
 import { Sheet } from './Sheet';
@@ -19,7 +19,7 @@ export const DEFAULT_FILTERS: Filters = { status: 'active', favorites: false, se
 export const countFilters = (f: Filters) =>
   (f.status !== 'active' ? 1 : 0) + (f.favorites ? 1 : 0) + (f.season !== 'any' ? 1 : 0) + (f.families.length ? 1 : 0) + (f.layer !== 'any' ? 1 : 0) + (f.sort !== 'newest' ? 1 : 0);
 
-export function FilterDrawer({ open, onClose, filters, onChange }: { open: boolean; onClose: () => void; filters: Filters; onChange: (f: Filters) => void }) {
+export function FilterDrawer({ open, onClose, filters, onChange, focus, onFocus }: { open: boolean; onClose: () => void; filters: Filters; onChange: (f: Filters) => void; focus: GenderFocus; onFocus: (v: GenderFocus) => void }) {
   const set = (p: Partial<Filters>) => onChange({ ...filters, ...p });
   return (
     <Sheet
@@ -29,7 +29,7 @@ export function FilterDrawer({ open, onClose, filters, onChange }: { open: boole
       title="Filters"
       footer={
         <>
-          <button type="button" className="btn ghost" onClick={() => onChange(DEFAULT_FILTERS)}>
+          <button type="button" className="btn ghost" onClick={() => { onChange(DEFAULT_FILTERS); onFocus('all'); }}>
             Reset
           </button>
           <button type="button" className="btn primary" onClick={onClose}>
@@ -38,6 +38,17 @@ export function FilterDrawer({ open, onClose, filters, onChange }: { open: boole
         </>
       }
     >
+      <Field label="Show pieces for" hint="Also steers which outfits are suggested.">
+        <Segmented<GenderFocus>
+          value={focus}
+          onChange={onFocus}
+          options={[
+            { value: 'all', label: 'Everyone' },
+            { value: 'women', label: 'Women' },
+            { value: 'men', label: 'Men' },
+          ]}
+        />
+      </Field>
       <Field label="Condition">
         <div className="chips">
           {(['active', 'clean', 'worn', 'laundry', 'archived', 'all'] as const).map((s) => (

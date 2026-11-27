@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './Icons';
+import { useApp } from '../app/AppContext';
 
 export function Chip({ active, onClick, children, disabled, title }: { active?: boolean; onClick?: () => void; children: ReactNode; disabled?: boolean; title?: string }) {
   return (
@@ -127,4 +128,31 @@ export function ScoreRing({ value, size = 54 }: { value: number; size?: number }
 
 export function ColorDot({ hex, size = 14, ring }: { hex: string; size?: number; ring?: boolean }) {
   return <span className={`dot${ring ? ' ring' : ''}`} style={{ background: hex, width: size, height: size }} />;
+}
+
+/** Shared large-title header for the main screens, with Settings always one tap away. */
+export function ScreenHeader({ eyebrow, title, sub, actions, back, settings = true }: { eyebrow?: string; title: string; sub?: ReactNode; actions?: ReactNode; back?: boolean; settings?: boolean }) {
+  const { navigate, back: goBack } = useApp();
+  return (
+    <header className="sh">
+      {back && (
+        <button type="button" className="sh-btn back" onClick={() => goBack('/wardrobe')} aria-label="Back">
+          <Icon name="left" size={22} />
+        </button>
+      )}
+      <div className="sh-text">
+        {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+        <h1 className="sh-title">{title}</h1>
+        {sub && <p className="sh-sub">{sub}</p>}
+      </div>
+      <div className="sh-actions">
+        {actions}
+        {settings && (
+          <button type="button" className="sh-btn" onClick={() => navigate('/settings')} aria-label="Settings">
+            <Icon name="settings" size={20} />
+          </button>
+        )}
+      </div>
+    </header>
+  );
 }
