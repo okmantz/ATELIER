@@ -39,7 +39,7 @@ export function formalityCoherence(items: Garment[]): number {
   return 0.12;
 }
 
-const DRESS_SHOES = ['Oxfords', 'Derbies', 'Pumps', 'Heels'];
+const DRESS_SHOES = ['Oxfords', 'Derbies', 'Brogues', 'Monk straps', 'Pumps', 'Heels'];
 const CASUAL_BOTTOMS = ['Shorts', 'Joggers', 'Cargo pants'];
 const SMART_OUTER = ['Blazer', 'Overcoat', 'Peacoat', 'Wool coat', 'Trench coat'];
 const CASUAL_MID = ['Hoodie', 'Sweatshirt', 'Fleece'];
