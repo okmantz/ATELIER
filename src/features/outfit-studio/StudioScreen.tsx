@@ -4,7 +4,7 @@ import { useGarments, useOutfits, useScenes } from '../../storage/useLive';
 import { deleteOutfit, deleteScene, toggleOutfitFavorite } from '../../storage/outfits';
 import type { Garment, OutfitScene, SavedOutfit, SceneMode } from '../../types';
 import { Icon } from '../../components/Icons';
-import { Empty, Segmented } from '../../components/ui';
+import { Empty, ScreenHeader, Segmented } from '../../components/ui';
 import { LayoutPreview } from '../../components/LayoutPreview';
 import { useImageUrl } from '../../components/useImageUrl';
 import { GarmentPicker } from './GarmentPicker';
@@ -56,19 +56,15 @@ export default function StudioScreen() {
 
   return (
     <div className="page">
-      <header className="screen-head">
-        <div className="eyebrow">The mockup studio</div>
-        <h1 className="display">Studio</h1>
-        <p className="lede">Arrange your pieces as a flat-lay board, or dress a form — layer by layer.</p>
-        <Segmented<SceneMode>
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'flatlay', label: 'Flat-lay' },
-            { value: 'mannequin', label: 'Mannequin' },
-          ]}
-        />
-      </header>
+      <ScreenHeader eyebrow="The mockup studio" title="Studio" sub="Arrange pieces as a flat-lay, or dress a form — layer by layer." />
+      <Segmented<SceneMode>
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'flatlay', label: 'Flat-lay' },
+          { value: 'mannequin', label: 'Mannequin' },
+        ]}
+      />
 
       <button type="button" className="btn primary wide" onClick={() => setPicker(true)} disabled={!garments?.length}>
         <Icon name="plus" size={18} /> New {mode === 'flatlay' ? 'flat-lay' : 'mannequin'} composition
