@@ -26,7 +26,7 @@ export interface BackupManifest {
   images: ImageMeta[];
 }
 
-const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg' };
+const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/svg+xml': 'svg' };
 
 export async function exportWardrobe(): Promise<Blob> {
   const [garments, outfits, scenes, calendarEntries, images, settingsRow] = await Promise.all([
