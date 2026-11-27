@@ -1,9 +1,9 @@
 import { type Art, type ArtFn, type Look, body, edge, isDark, shade, thread } from './core';
 
-const make = (uid: string, look: Look, w: number, h: number, spec: Parameters<typeof body>[2], sy = 1): Art => {
+/** y0 crops the empty space above low shoes so they fill their card. */
+const make = (uid: string, look: Look, w: number, h: number, spec: Parameters<typeof body>[2], y0 = 0): Art => {
   const b = body(uid, look, { solo: true, ...spec });
-  // Low shoes are stretched a little taller so they read as shoes, not slippers.
-  return { w, h, defs: b.defs, body: sy === 1 ? b.body : `<g transform="translate(0 ${376 * (1 - sy)}) scale(1 ${sy})">${b.body}</g>` };
+  return { w, h, defs: b.defs, body: y0 ? `<g transform="translate(0 ${-y0})">${b.body}</g>` : b.body };
 };
 
 const leather = (look: Look): Look => ({ ...look, pattern: look.pattern === 'solid' ? 'leather' : look.pattern });
@@ -26,52 +26,72 @@ const laces = (n: number, x0: number, y0: number, dx: number, dy: number, lace: 
 
 const perf = (path: string, c: string) => `<path d="${path}" fill="none" stroke="${c}" stroke-width="2.4" stroke-dasharray="1.2 6" stroke-linecap="round"/>`;
 
-const OX_LEFT =
-  'M70 352 L66 252 C64 214 76 190 100 182 L150 178 C190 172 214 186 238 204 L262 220 C330 244 420 258 500 280 C570 300 640 312 652 340 C656 352 642 356 630 356 Z';
+
+// ---------------------------------------------------------------------------------------------
+// Side-profile shoes, toe to the right. 700 wide; ground line y = 414.
+// ---------------------------------------------------------------------------------------------
+
+const SOLE_LOW = 'M82 372 L650 372 C670 374 672 396 650 402 L108 402 C86 402 76 390 82 372Z';
+const HEEL_LOW = 'M84 394 L88 414 L216 414 L224 400Z';
+
+const LOW_UPPER =
+  'M92 374 C86 330 86 272 98 228 C104 206 126 198 152 202 C178 208 198 228 224 236 L250 214 C292 226 342 244 394 258 C472 280 562 292 616 320 C648 338 656 360 646 374Z';
 
 const dressShoe = (kind: 'oxford' | 'derby' | 'brogue' | 'monk' | 'loafer'): ArtFn => (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
   const th = thread(b);
-  const soleC = look.accent ?? (isDark(b) ? '#2A2623' : '#3B2A1E');
+  const soleC = look.accent ?? (isDark(b) ? '#241F1C' : '#3B2A1E');
   const lace = isDark(b) ? '#3a3a3a' : shade(b, -0.35);
-  let over = '';
-  if (kind === 'oxford' || kind === 'brogue' || kind === 'derby') {
+  const panel = shade(b, isDark(b) ? 0.07 : -0.08);
+  let over = `<path d="M120 250 C200 244 330 268 520 306" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="9" stroke-linecap="round" filter="url(#${uid}-soft)"/>` +
+    `<path d="M96 300 C128 296 160 306 172 330 C176 350 170 366 164 374" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  let upper = LOW_UPPER;
+  const capSeam = 'M508 288 C532 314 538 346 532 374';
+  const throat = (n: number) => Array.from({ length: n }, (_, i): [number, number] => [262 + i * 26, 226 + i * 8]);
+  if (kind === 'oxford' || kind === 'brogue') {
     over +=
-      `<path d="M238 204 L262 220 C300 232 340 242 380 250 L360 224 C320 212 280 200 250 190Z" fill="${shade(b, isDark(b) ? 0.07 : -0.07)}" stroke="${ink}" stroke-width="2"/>` +
-      laces(5, 250, 224, 26, 7, lace) +
-      eyelets([[246, 214], [272, 221], [298, 228], [324, 235], [350, 242]], '#999');
-    if (kind !== 'derby') over += `<path d="M470 276 C500 300 506 332 498 356" fill="none" stroke="${ink}" stroke-width="2"/>` + `<path d="M396 256 C440 266 480 276 500 282" fill="none" stroke="${ink}" stroke-width="1.6" opacity=".7"/>`;
-    if (kind === 'brogue') over += perf('M478 282 C506 306 512 336 504 354 M400 262 C440 272 476 282 496 288', th) + perf('M92 330 C150 316 200 306 244 296', th);
-    if (kind === 'derby') over += `<path d="M250 190 L300 214 M372 226 C420 238 470 250 500 266" fill="none" stroke="${ink}" stroke-width="1.6"/>`;
-    over += `<path d="M70 300 C100 292 130 296 150 308 C170 330 150 346 140 352" fill="none" stroke="${ink}" stroke-width="2"/>`;
+      `<path d="M224 236 L250 214 L404 262 C390 272 370 270 350 266 C310 256 270 246 246 242Z" fill="${panel}" stroke="${ink}" stroke-width="2"/>` +
+      laces(5, 262, 232, 26, 8, lace, 30) + eyelets(throat(5), '#a9a9a9') +
+      `<path d="M394 258 C420 266 470 276 508 288" fill="none" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="${capSeam}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+    if (kind === 'brogue') over += perf('M392 266 C430 274 474 282 506 294 M512 294 C532 318 538 348 532 372', th) + perf('M104 326 C136 318 170 322 184 346', th);
+  }
+  if (kind === 'derby') {
+    over +=
+      `<path d="M224 236 L250 214 L330 240 C316 262 280 258 246 246Z" fill="${panel}" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M250 214 L404 262 L372 270 L330 240Z" fill="${shade(b, isDark(b) ? 0.12 : -0.14)}" stroke="${ink}" stroke-width="1.8"/>` +
+      laces(4, 276, 228, 28, 9, lace, 28) + eyelets(throat(4).map(([x, y]) => [x + 10, y + 2] as [number, number]), '#a9a9a9') +
+      `<path d="M400 262 C440 270 480 282 508 290 C530 316 538 346 532 374" fill="none" stroke="${ink}" stroke-width="1.8"/>`;
   }
   if (kind === 'monk') {
     over +=
-      `<path d="M238 204 C300 232 380 252 450 262 L456 276 C390 270 300 250 244 224Z" fill="${shade(b, isDark(b) ? 0.07 : -0.07)}" stroke="${ink}" stroke-width="2"/>` +
-      [0, 1].map((i) => `<rect x="${300 + i * 74}" y="${230 + i * 20}" width="42" height="20" rx="4" fill="${shade(b, isDark(b) ? 0.08 : -0.1)}" stroke="${ink}" stroke-width="1.8" transform="rotate(14 ${321 + i * 74} ${240 + i * 20})"/><rect x="${312 + i * 74}" y="${234 + i * 20}" width="16" height="12" rx="2" fill="#C9CDD3" stroke="#6D737C" stroke-width="1.4" transform="rotate(14 ${321 + i * 74} ${240 + i * 20})"/>`).join('') +
-      `<path d="M470 276 C500 300 506 332 498 356" fill="none" stroke="${ink}" stroke-width="2"/>`;
+      `<path d="M224 236 L250 214 L404 262 C390 272 370 270 350 266 C310 256 270 246 246 242Z" fill="${panel}" stroke="${ink}" stroke-width="2"/>` +
+      [0, 1].map((i) => {
+        const x = 300 + i * 70; const y = 238 + i * 22;
+        return `<g transform="rotate(16 ${x} ${y})"><rect x="${x - 22}" y="${y - 9}" width="46" height="19" rx="4" fill="${shade(b, isDark(b) ? 0.1 : -0.1)}" stroke="${ink}" stroke-width="1.8"/><rect x="${x - 7}" y="${y - 6}" width="15" height="13" rx="2" fill="#D9DCE1" stroke="#6D737C" stroke-width="1.4"/><circle cx="${x}" cy="${y}" r="1.6" fill="#6D737C"/></g>`;
+      }).join('') +
+      `<path d="${capSeam}" fill="none" stroke="${ink}" stroke-width="2"/>`;
   }
   if (kind === 'loafer') {
-    over +=
-      `<path d="M238 204 C300 236 360 250 392 262 C420 272 440 282 450 296 L300 300 C270 280 250 240 238 204Z" fill="${shade(b, isDark(b) ? 0.07 : -0.07)}" stroke="${ink}" stroke-width="2" opacity="0"/>` +
-      `<path d="M248 216 C300 244 346 250 392 258 C420 266 440 274 452 292" fill="none" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M300 244 C308 262 340 268 372 262 L372 248 C340 252 316 246 300 232Z" fill="${shade(b, isDark(b) ? 0.1 : -0.08)}" stroke="${ink}" stroke-width="2"/>` +
-      `<rect x="324" y="248" width="32" height="8" rx="4" fill="${shade(b, -0.5)}"/>` +
-      `<path d="M70 300 C100 292 130 296 150 308 C170 330 150 346 140 352" fill="none" stroke="${ink}" stroke-width="2"/>`;
+    upper = 'M92 374 C86 330 86 280 98 246 C106 224 128 214 154 218 C190 224 224 236 262 244 C330 256 392 262 440 278 C520 296 590 304 628 328 C652 344 656 362 646 374Z';
+    over =
+      `<path d="M96 316 C128 308 160 316 172 340 C176 354 172 366 166 374" fill="none" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M262 244 C300 270 360 276 420 272 C436 270 444 268 448 280 C410 290 340 292 290 280 C274 270 266 258 262 244Z" fill="${panel}" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M330 254 L334 280 M392 258 L394 276" stroke="${ink}" stroke-width="1.4" opacity=".7"/>` +
+      `<path d="M318 262 C340 266 372 266 398 262 L398 272 C372 278 340 278 318 272Z" fill="${shade(b, -0.35)}" stroke="${ink}" stroke-width="1.6"/>` +
+      `<rect x="344" y="262" width="26" height="12" rx="3" fill="#C9A24B" stroke="#7C5F20" stroke-width="1.4"/>` +
+      perf('M270 262 C320 284 380 292 440 288', th);
   }
-  const left = kind === 'loafer'
-    ? 'M70 352 L66 262 C64 226 80 204 108 198 C150 192 190 196 232 206 C300 232 346 238 420 266 C520 296 636 312 652 342 C656 354 642 356 630 356 Z'
-    : OX_LEFT;
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M110 330 C220 300 420 320 600 340',
-    under: sole(soleC, SOLE_D, HEEL_D),
+  return make(uid, look, 700, 250, {
+    left: upper,
+    folds: 'M110 340 C220 316 420 336 600 350',
+    under: sole(soleC, SOLE_LOW, HEEL_LOW),
     over,
     lightStrength: 1.3,
-    stitch: 'M84 342 L628 344',
-  }, 1.32);
+    stitch: 'M96 362 C240 356 480 360 640 362',
+  }, 180);
 };
 
 export const oxford = dressShoe('oxford');
@@ -84,67 +104,73 @@ export const chelsea: ArtFn = (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
-  const soleC = look.accent ?? '#2A2623';
-  const left = 'M74 352 L72 60 C72 44 82 38 96 38 L224 38 C234 40 238 48 238 62 L240 188 C250 220 300 234 360 252 C440 276 560 292 632 320 C660 332 660 352 636 356 Z';
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M120 300 C220 280 420 300 600 330',
-    under: sole(soleC, SOLE_D, 'M64 370 L66 392 L200 392 L206 376Z'),
+  const soleC = look.accent ?? '#241F1C';
+  const upper = 'M94 374 C90 300 90 170 96 94 C98 82 108 76 122 76 L230 76 C242 78 246 88 246 102 C248 172 244 204 256 226 C276 252 332 262 394 278 C472 296 562 306 616 330 C646 344 656 362 646 374Z';
+  return make(uid, look, 700, 350, {
+    left: upper,
+    folds: 'M120 340 C230 318 420 336 600 352',
+    under: sole(soleC, SOLE_LOW, HEEL_LOW),
     over:
-      `<path d="M76 130 C120 150 190 150 238 126 L238 214 C190 236 120 226 76 190Z" fill="${shade(b, -0.5)}" opacity=".55"/>` +
-      `<path d="M76 130 C120 150 190 150 238 126 M76 190 C120 226 190 236 238 214" fill="none" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M96 40 C104 18 124 16 132 40" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>` +
-      `<path d="M470 290 C500 310 506 336 498 356" fill="none" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M74 52 L238 52" stroke="${thread(b)}" stroke-width="1.4" stroke-dasharray="4 3"/>`,
+      `<path d="M116 100 L116 300 M200 292 C300 296 460 316 590 336" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="9" stroke-linecap="round" filter="url(#${uid}-soft)"/>` +
+    `<path d="M96 150 C140 172 200 170 246 142 L246 224 C200 250 140 236 96 204Z" fill="#2c2c2e" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M96 160 C140 182 200 180 246 152 M96 176 C140 198 200 196 246 168 M96 192 C140 214 200 212 246 184" stroke="#4a4a4e" stroke-width="1.4" fill="none"/>` +
+      `<path d="M104 78 C112 40 140 38 148 78" fill="none" stroke="${shade(b, isDark(b) ? 0.22 : -0.4)}" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M258 228 C300 246 350 256 394 278" fill="none" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="M96 300 C128 296 160 306 172 330 C176 350 170 366 164 374" fill="none" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M510 296 C534 320 540 350 534 374" fill="none" stroke="${ink}" stroke-width="1.8"/>`,
     lightStrength: 1.3,
-    stitch: 'M84 342 L628 344',
-  });
+    stitch: 'M96 364 C240 358 480 362 640 364',
+  }, 36);
 };
 
 export const workBoot: ArtFn = (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
-  const lace = isDark(b) ? '#6a6a6a' : '#2b2b2b';
+  const lace = isDark(b) ? '#7a7a7a' : '#2b2b2b';
   const soleC = look.accent ?? '#4A3626';
-  const left = 'M74 340 L70 70 C70 54 82 46 98 46 L226 46 C240 48 244 60 244 76 L246 196 C256 226 300 238 360 256 C440 278 560 290 624 316 C652 328 652 348 632 352 L74 352Z';
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M110 300 C220 280 420 300 600 330',
-    under: sole(soleC, 'M62 346 L640 346 C664 346 668 376 646 380 L80 380 C62 380 54 358 62 346Z', 'M62 372 L64 396 L200 396 L206 380Z'),
+  const upper = 'M94 374 C90 300 90 190 96 128 C98 116 108 110 122 110 L236 110 C248 112 252 122 252 136 C254 190 252 210 262 230 C282 254 336 264 394 280 C472 298 562 308 616 332 C646 346 656 364 646 374Z';
+  const eyes = Array.from({ length: 6 }, (_, i): [number, number] => [262 + i * 3, 138 + i * 18]);
+  return make(uid, look, 700, 330, {
+    left: upper,
+    folds: 'M120 340 C230 318 420 336 600 352',
+    under:
+      `<path d="M80 370 L652 370 C674 372 676 398 652 404 L108 404 C84 404 74 388 80 370Z" fill="${soleC}" stroke="${shade(soleC, -0.5)}" stroke-width="2.2"/>` +
+      Array.from({ length: 16 }, (_, i) => `<path d="M${112 + i * 34} 404 L${116 + i * 34} 394" stroke="${shade(soleC, -0.55)}" stroke-width="3"/>`).join('') +
+      `<path d="M84 394 L88 418 L224 418 L232 404Z" fill="${shade(soleC, -0.1)}" stroke="${shade(soleC, -0.5)}" stroke-width="2.2"/>`,
     over:
-      `<path d="M240 60 L246 196 C256 226 300 238 360 256 L330 220 C310 200 290 190 268 180 L262 60Z" fill="${shade(b, isDark(b) ? 0.08 : -0.1)}" stroke="${ink}" stroke-width="2"/>` +
-      laces(7, 250, 96, 0, 18, lace, 0).replace(/./, '.') +
-      Array.from({ length: 7 }, (_, i) => `<path d="M${248 + i * 3} ${84 + i * 18} L${272 + i * 6} ${72 + i * 18} M${272 + i * 6} ${84 + i * 18} L${248 + i * 3} ${72 + i * 18}" stroke="${lace}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`).join('') +
-      eyelets(Array.from({ length: 7 }, (_, i) => [248 + i * 3, 84 + i * 18] as [number, number]), '#c9a24b') +
-      `<path d="M474 290 C504 310 510 336 500 352" fill="none" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M70 280 C110 272 150 280 170 296" fill="none" stroke="${ink}" stroke-width="2"/>`,
+      `<path d="M116 140 L116 300 M210 290 C320 300 470 316 590 338" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="9" stroke-linecap="round" filter="url(#${uid}-soft)"/>` +
+    `<path d="M252 136 C254 190 252 210 262 230 C282 254 336 264 394 280 L346 238 C316 214 290 200 270 190 L268 136Z" fill="${shade(b, isDark(b) ? 0.08 : -0.1)}" stroke="${ink}" stroke-width="2"/>` +
+      eyes.map(([x, y]) => `<path d="M${x - 2} ${y} L${x + 26} ${y - 10} M${x + 26} ${y} L${x - 2} ${y - 10}" stroke="${lace}" stroke-width="3.2" stroke-linecap="round" fill="none"/>`).join('') +
+      eyelets(eyes, '#c9a24b') +
+      `<path d="M510 298 C534 322 540 350 534 374" fill="none" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M96 300 C128 296 160 306 172 330 C176 350 170 366 164 374" fill="none" stroke="${ink}" stroke-width="2"/>`,
     lightStrength: 1.3,
-    stitch: 'M84 338 L628 340',
-  });
+    stitch: 'M96 360 C240 354 480 358 640 360',
+  }, 70);
 };
 
 export const sneaker: ArtFn = (look, uid) => {
   const b = look.base;
   const ink = edge(b);
-  const soleC = look.accent ?? (isDark(b) ? '#EDEAE2' : '#F4F2EC');
-  const left = 'M74 330 L72 212 C72 188 86 176 106 176 L156 174 C186 170 208 186 232 204 L262 220 C320 240 400 250 470 272 C540 292 618 304 640 330 L640 340 L74 340Z';
-  const over =
-    `<path d="M232 204 L262 220 C300 232 340 240 372 248 L350 222 C320 212 284 202 252 190Z" fill="${shade(b, isDark(b) ? 0.1 : -0.08)}" stroke="${ink}" stroke-width="2"/>` +
-    laces(4, 252, 220, 28, 7, isDark(b) ? '#ddd' : shade(b, -0.3), 30) +
-    `<path d="M84 250 C130 240 190 250 230 290 L240 338 L76 338Z" fill="${shade(b, isDark(b) ? 0.1 : -0.06)}" stroke="${ink}" stroke-width="1.8" opacity=".9"/>` +
-    `<path d="M392 252 C430 262 462 276 480 336" fill="none" stroke="${ink}" stroke-width="1.8"/>` +
-    `<path d="M96 196 C130 204 160 200 176 190" fill="none" stroke="${ink}" stroke-width="1.6" opacity=".6"/>`;
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M110 310 C220 290 420 300 600 322',
+  const soleC = look.accent ?? (isDark(b) ? '#EDEAE2' : '#F6F4EE');
+  const upper = 'M92 372 C88 330 90 276 100 242 C106 222 124 216 146 220 C170 226 190 240 214 246 L246 222 C290 234 340 250 392 264 C470 284 566 298 622 328 C648 344 650 364 642 372Z';
+  return make(uid, look, 700, 250, {
+    left: upper,
+    folds: 'M110 340 C220 320 420 332 600 348',
     under:
-      `<path d="M64 336 L646 336 C664 336 668 366 646 372 L84 372 C66 372 56 350 64 336Z" fill="${soleC}" stroke="${shade(soleC, -0.45)}" stroke-width="2.2" stroke-linejoin="round"/>` +
-      `<path d="M72 352 L640 352" stroke="${shade(soleC, -0.25)}" stroke-width="2" fill="none"/>`,
-    over,
+      `<path d="M80 366 L654 366 C676 368 678 394 654 402 L106 402 C84 402 74 386 80 366Z" fill="${soleC}" stroke="${shade(soleC, -0.4)}" stroke-width="2.2"/>` +
+      `<path d="M84 384 L664 384" stroke="${shade(soleC, -0.18)}" stroke-width="2" fill="none"/>` +
+      `<path d="M84 394 L88 410 L216 410 L222 398Z" fill="${shade(soleC, -0.08)}" stroke="${shade(soleC, -0.4)}" stroke-width="2.2"/>`,
+    over:
+      `<path d="M214 246 L246 222 L392 264 C378 274 354 272 336 268 C296 258 252 252 226 250Z" fill="${shade(b, isDark(b) ? 0.1 : -0.08)}" stroke="${ink}" stroke-width="2"/>` +
+      laces(4, 256, 236, 28, 9, isDark(b) ? '#e6e6e6' : shade(b, -0.28), 28) + eyelets(Array.from({ length: 4 }, (_, i): [number, number] => [262 + i * 28, 232 + i * 9]), '#9a9a9a') +
+      `<path d="M96 290 C140 286 190 304 228 336 L236 366 L92 366Z" fill="${shade(b, isDark(b) ? 0.1 : -0.07)}" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="M560 304 C610 320 640 342 644 370 L556 370 C566 346 566 326 560 304Z" fill="${shade(b, isDark(b) ? 0.1 : -0.06)}" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="M104 226 C130 234 156 230 172 220" fill="none" stroke="${ink}" stroke-width="1.6" opacity=".6"/>`,
     lightStrength: 1.2,
-    stitch: 'M84 328 L630 330',
-  }, 1.3);
+    stitch: 'M98 356 C240 350 480 354 636 356',
+  }, 180);
 };
 
 export const sandal: ArtFn = (look0, uid) => {
@@ -152,59 +178,76 @@ export const sandal: ArtFn = (look0, uid) => {
   const b = look.base;
   const ink = edge(b);
   const soleC = look.accent ?? '#C9B08A';
-  const left = 'M96 332 C250 312 440 312 600 330 L600 344 L96 344Z';
-  return make(uid, look, 700, 420, {
-    left,
-    folds: '',
-    under: `<path d="M70 344 C90 330 280 316 480 318 C610 320 664 334 652 358 C640 376 90 376 70 344Z" fill="${soleC}" stroke="${shade(soleC, -0.5)}" stroke-width="2.2"/>`,
+  const strap = (d: string) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="27" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${b}" stroke-width="23" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="5" stroke-linecap="round" transform="translate(0 -5)"/>`;
+  return make(uid, look, 700, 230, {
+    left: 'M90 392 C200 382 420 384 640 400 L640 408 L90 408Z',
+    under:
+      `<path d="M78 396 C98 384 280 378 480 382 C620 384 676 398 664 420 C652 438 94 440 78 396Z" fill="${soleC}" stroke="${shade(soleC, -0.5)}" stroke-width="2.2"/>` +
+      `<path d="M92 416 C240 424 480 426 650 414" stroke="${shade(soleC, -0.3)}" stroke-width="2" fill="none"/>`,
     over:
-      `<path d="M130 330 C170 250 250 230 330 318" fill="none" stroke="${b}" stroke-width="22" stroke-linecap="round"/><path d="M130 330 C170 250 250 230 330 318" fill="none" stroke="${ink}" stroke-width="2" transform="translate(0 -11)"/>` +
-      `<path d="M380 322 C430 270 520 270 590 326" fill="none" stroke="${b}" stroke-width="22" stroke-linecap="round"/>` +
-      `<circle cx="132" cy="326" r="7" fill="#C9CDD3" stroke="#6D737C"/>`,
-  });
+      strap('M360 392 C400 330 480 318 560 394') + strap('M148 392 C170 330 230 318 266 394') +
+      `<circle cx="254" cy="372" r="8" fill="#D9DCE1" stroke="#6D737C" stroke-width="1.6"/>`,
+    lightStrength: 1.1,
+  }, 300);
 };
 
-export const heel: ArtFn = (look0, uid) => {
+const heelBody = (kind: 'pump' | 'block'): ArtFn => (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
-  const left = 'M108 170 C108 150 120 142 138 142 L196 150 C214 152 220 166 230 190 C262 252 360 296 470 310 C540 318 604 328 622 346 C628 354 620 360 606 360 C540 358 470 352 400 346 C330 340 270 322 220 290 L168 270 L140 376 L116 376 L114 266 C106 230 108 200 108 170Z';
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M200 200 C240 260 360 300 500 322',
-    over: `<path d="M112 176 C150 190 190 186 210 172" fill="none" stroke="${ink}" stroke-width="1.8"/><path d="M116 376 H140" stroke="${ink}" stroke-width="4"/>`,
+  const stiletto = kind === 'pump';
+  const tipL = stiletto ? 124 : 112;
+  const tipR = stiletto ? 148 : 196;
+  const upper =
+    `M104 238 C112 220 134 214 152 222 C176 232 190 262 218 290 C270 326 350 332 430 350 C500 366 580 382 624 408 C634 418 628 424 616 424 L470 424 C400 422 300 392 236 346 L190 330 L${tipR} 424 L${tipL} 424 L112 340 C102 300 100 262 104 238Z`;
+  return make(uid, look, 700, 230, {
+    left: upper,
+    folds: 'M200 300 C260 350 360 370 480 392',
+    under: '',
+    over:
+      `<path d="M108 252 C140 262 176 256 196 240" fill="none" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="M470 424 C420 420 330 396 262 350" fill="none" stroke="${shade(b, -0.5)}" stroke-width="3"/>` +
+      (kind === 'block'
+        ? `<path d="M116 280 C156 292 200 300 232 316" fill="none" stroke="${b}" stroke-width="20" stroke-linecap="round"/><path d="M116 280 C156 292 200 300 232 316" fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="5" stroke-linecap="round" transform="translate(0 -5)"/><rect x="168" y="282" width="18" height="16" rx="3" fill="#D9DCE1" stroke="#6D737C" stroke-width="1.5" transform="rotate(20 177 290)"/>`
+        : `<path d="M${tipL} 424 H${tipR}" stroke="#111" stroke-width="5"/>`),
     lightStrength: 1.4,
-  });
+  }, 190);
 };
 
-export const pump: ArtFn = (look, uid) => heel(look, uid);
+export const heel: ArtFn = heelBody('block');
+export const pump: ArtFn = heelBody('pump');
 
 export const flat: ArtFn = (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
-  const left = 'M84 336 C80 300 96 276 128 276 C200 270 280 284 340 296 C440 310 560 306 628 330 C650 340 646 352 628 352 L90 352Z';
-  return make(uid, look, 700, 420, {
-    left,
-    under: `<path d="M80 346 L636 346 C652 346 654 364 636 366 L92 366 C78 366 72 354 80 346Z" fill="${shade(b, -0.5)}" stroke="${ink}" stroke-width="2"/>`,
+  return make(uid, look, 700, 190, {
+    left: 'M94 410 C90 380 106 364 136 366 C190 370 236 388 290 392 C390 400 520 394 606 408 C634 414 634 424 614 426 L102 426Z',
+    under: `<path d="M86 418 L626 418 C646 418 650 434 628 436 L98 436 C82 436 78 426 86 418Z" fill="${shade(b, -0.5)}" stroke="${ink}" stroke-width="2"/>`,
     over:
-      `<path d="M130 278 C210 270 280 290 340 298" fill="none" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M360 300 C400 290 440 292 470 300 C440 312 396 312 360 300Z" fill="${shade(b, -0.12)}" stroke="${ink}" stroke-width="1.8"/>`,
+      `<path d="M136 368 C210 366 282 392 340 394" fill="none" stroke="${ink}" stroke-width="2"/>` +
+      `<path d="M372 392 C404 380 440 380 470 392 C440 406 400 406 372 392Z" fill="${shade(b, -0.12)}" stroke="${ink}" stroke-width="1.8"/>`,
     lightStrength: 1.3,
-  });
+  }, 340);
 };
 
 export const ankleBoot: ArtFn = (look0, uid) => {
   const look = leather(look0);
   const b = look.base;
   const ink = edge(b);
-  const left = 'M96 352 L94 110 C94 96 104 90 118 90 L214 90 C228 92 232 100 232 114 L236 210 C244 236 290 248 350 262 C430 282 540 294 616 320 C644 330 644 352 622 356 L96 356Z';
-  return make(uid, look, 700, 420, {
-    left,
-    folds: 'M120 320 C230 296 420 310 590 336',
+  const upper = 'M96 374 C92 300 92 218 98 168 C100 156 110 150 124 150 L226 150 C238 152 242 162 242 176 L246 224 C258 248 312 260 372 274 C450 292 548 304 618 330 C646 342 656 362 646 374Z';
+  return make(uid, look, 700, 290, {
+    left: upper,
+    folds: 'M120 340 C230 318 420 336 600 352',
     under:
-      `<path d="M84 352 L628 352 C652 352 656 376 634 380 L104 380 C86 380 78 364 84 352Z" fill="#2A2623" stroke="#111" stroke-width="2"/><path d="M84 372 L86 396 L170 396 L176 380Z" fill="#332E2A" stroke="#111" stroke-width="2"/>`,
-    over: `<path d="M158 90 L158 330" stroke="#B9BEC6" stroke-width="3.4"/><path d="M158 90 L158 330" stroke="${ink}" stroke-width="1.1" stroke-dasharray="2.4 2.4"/><rect x="150" y="86" width="16" height="22" rx="3" fill="#C9CDD3" stroke="#6D737C"/>`,
+      `<path d="M82 370 L652 370 C672 372 674 396 652 402 L108 402 C86 402 76 388 82 370Z" fill="#241F1C" stroke="#111" stroke-width="2"/>` +
+      `<path d="M84 392 L90 420 L190 420 L198 402Z" fill="#2c2623" stroke="#111" stroke-width="2"/>`,
+    over:
+      `<path d="M118 180 L118 330 M210 300 C320 306 470 318 590 338" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="9" stroke-linecap="round" filter="url(#${uid}-soft)"/>` +
+    `<path d="M160 152 L162 360" stroke="#C9CDD3" stroke-width="4"/><path d="M160 152 L162 360" stroke="${ink}" stroke-width="1.2" stroke-dasharray="2.4 2.4"/><rect x="152" y="146" width="18" height="24" rx="3" fill="#D9DCE1" stroke="#6D737C" stroke-width="1.5"/>` +
+      `<path d="M246 226 C290 244 340 256 372 274" fill="none" stroke="${ink}" stroke-width="1.8"/>` +
+      `<path d="M510 298 C534 322 540 350 534 374" fill="none" stroke="${ink}" stroke-width="1.8"/>`,
     lightStrength: 1.3,
-  });
+    stitch: 'M98 362 C240 356 480 360 640 362',
+  }, 120);
 };
