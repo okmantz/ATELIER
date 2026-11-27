@@ -24,14 +24,19 @@ export function studioFinish(art: Art, uid: string, look: Look): Art {
   <feGaussianBlur in="SourceAlpha" stdDeviation="${vol}" result="h1"/>
   <feGaussianBlur in="SourceAlpha" stdDeviation="${vol * 0.35}" result="h2"/>
   <feComposite in="h1" in2="h2" operator="arithmetic" k1="0" k2="0.65" k3="0.35" k4="0" result="hm"/>
-  <feDiffuseLighting in="hm" surfaceScale="${(vol * 0.7).toFixed(1)}" diffuseConstant="1.05" lighting-color="#ffffff" result="vlit">
+  <feDiffuseLighting in="hm" surfaceScale="${(vol * 0.38).toFixed(1)}" diffuseConstant="1.0" lighting-color="#ffffff" result="vlit">
     <feDistantLight azimuth="235" elevation="52"/>
   </feDiffuseLighting>
   <feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="3" seed="11" result="nz"/>
   <feDiffuseLighting in="nz" surfaceScale="${bump}" diffuseConstant="1" lighting-color="#ffffff" result="tlit">
     <feDistantLight azimuth="235" elevation="60"/>
   </feDiffuseLighting>
-  <feComposite in="vlit" in2="tlit" operator="arithmetic" k1="0.95" k2="0.12" k3="0.12" k4="-0.08" result="light"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.004 0.012" numOctaves="2" seed="5" result="drape"/>
+  <feDiffuseLighting in="drape" surfaceScale="${(vol * 0.22).toFixed(1)}" diffuseConstant="1" lighting-color="#ffffff" result="dlit">
+    <feDistantLight azimuth="215" elevation="48"/>
+  </feDiffuseLighting>
+  <feComposite in="vlit" in2="tlit" operator="arithmetic" k1="0.95" k2="0.14" k3="0.14" k4="-0.1" result="light0"/>
+  <feComposite in="light0" in2="dlit" operator="arithmetic" k1="0.97" k2="0.05" k3="0.04" k4="-0.02" result="light"/>
   <feBlend in="SourceGraphic" in2="light" mode="multiply" result="lit"/>
   <feSpecularLighting in="hm" surfaceScale="${(vol * 0.7).toFixed(1)}" specularConstant="${spec}" specularExponent="${leather ? 34 : 22}" lighting-color="#ffffff" result="sp">
     <feDistantLight azimuth="235" elevation="55"/>
