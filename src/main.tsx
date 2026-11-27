@@ -12,6 +12,7 @@ import '@fontsource/inter/latin-600.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import './styles/editorial.css';
+import './styles/redesign.css';
 import App from './app/App';
 
 registerSW({ immediate: true });
