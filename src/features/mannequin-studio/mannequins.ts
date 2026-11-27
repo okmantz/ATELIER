@@ -69,6 +69,7 @@ export interface Spot {
 export function accessorySpot(g: Garment, m: MannequinDef): Spot {
   switch (g.subcategory) {
     case 'Hat':
+    case 'Cap':
     case 'Beanie':
       return { cx: 500, cy: 112, w: 210, maxH: 110 };
     case 'Sunglasses':
@@ -79,6 +80,12 @@ export function accessorySpot(g: Garment, m: MannequinDef): Spot {
       return { cx: 500, cy: 345, w: 190, maxH: 280 };
     case 'Necklace':
       return { cx: 500, cy: 335, w: 150, maxH: 140 };
+    case 'Bow tie':
+      return { cx: 500, cy: 330, w: 90, maxH: 50 };
+    case 'Suspenders':
+      return { cx: 500, cy: 470, w: 190, maxH: 330 };
+    case 'Socks':
+      return { cx: 500, cy: 1318, w: 110, maxH: 100 };
     case 'Tie':
       return { cx: 500, cy: 470, w: 80, maxH: 330 };
     case 'Pocket square':
@@ -86,6 +93,7 @@ export function accessorySpot(g: Garment, m: MannequinDef): Spot {
     case 'Belt':
       return { cx: m.belt.cx, cy: m.belt.cy, w: m.belt.w, maxH: 70 };
     case 'Watch':
+    case 'Cufflinks':
     case 'Bracelet':
       return { cx: m.wrist.cx, cy: m.wrist.cy, w: m.wrist.w, maxH: 110 };
     case 'Gloves':
