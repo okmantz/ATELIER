@@ -1,8 +1,10 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../app/AppContext';
+import { useAccount } from '../../account/AccountContext';
 import { Icon } from '../../components/Icons';
 import { GROUPS, TYPES, customColor, searchTypes, variantFor, type CatType, type ColorDef, type GroupId, type Variant } from '../../catalog/catalog';
-import { addVariantToWardrobe, previewUrl } from '../../catalog/render';
+import { addVariantToWardrobe, previewUrlAsync } from '../../catalog/render';
+import { loadPhotoManifest } from '../../catalog/photo';
 
 type Group = GroupId | 'all';
 
@@ -16,13 +18,53 @@ function matchColors(type: CatType, q: string): ColorDef[] {
   return hit.length ? hit : type.colors;
 }
 
+/** Picture for a catalogue card; only prepared once the card is (nearly) on screen. */
+function usePreview(v: Variant, enabled: boolean): string | undefined {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void previewUrlAsync(v).then((u) => alive && setUrl(u));
+    return () => {
+      alive = false;
+    };
+  }, [v, enabled]);
+  return url;
+}
+
+function useSeen<T extends Element>(): [React.RefObject<T>, boolean] {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setSeen(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+  return [ref, seen];
+}
+
 function VariantCard({ v, selected, onToggle }: { v: Variant; selected: boolean; onToggle: () => void }) {
-  const url = useMemo(() => previewUrl(v), [v]);
+  const [ref, seen] = useSeen<HTMLButtonElement>();
+  const url = usePreview(v, seen);
   const label = v.color.word && !/^(wayfarer)$/.test(v.color.word) ? `${v.color.name} · ${v.color.word}` : v.color.name;
   return (
-    <button type="button" className={`ccard${selected ? ' on' : ''}`} onClick={onToggle} aria-pressed={selected}>
+    <button ref={ref} type="button" className={`ccard${selected ? ' on' : ''}`} onClick={onToggle} aria-pressed={selected}>
       <span className="ccard-img">
-        <img src={url} alt={`${label} ${v.type.label}`} loading="lazy" draggable={false} />
+        {url ? <img src={url} alt={`${label} ${v.type.label}`} draggable={false} /> : <span className="ccard-ph" aria-hidden />}
         <span className="ccard-check">
           <Icon name="check" size={15} />
         </span>
@@ -30,6 +72,11 @@ function VariantCard({ v, selected, onToggle }: { v: Variant; selected: boolean;
       <span className="ccard-name">{label}</span>
     </button>
   );
+}
+
+function TrayThumb({ v }: { v: Variant }) {
+  const url = usePreview(v, true);
+  return url ? <img src={url} alt="" /> : <span className="ccard-ph" aria-hidden />;
 }
 
 function CustomTile({ onPick }: { onPick: (hex: string) => void }) {
@@ -80,6 +127,7 @@ function Section({ type, colors, selected, toggle, extra, addCustom, expanded, o
 
 export default function CatalogScreen() {
   const { back, navigate, toast, settings } = useApp();
+  const { mode } = useAccount();
   const [group, setGroup] = useState<Group>('suits');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Map<string, Variant>>(new Map());
@@ -87,6 +135,10 @@ export default function CatalogScreen() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const [photosReady, setPhotosReady] = useState(false);
+  useEffect(() => {
+    void loadPhotoManifest().finally(() => setPhotosReady(true));
+  }, []);
 
   const focus = settings.genderFocus;
   const types = useMemo(() => {
@@ -116,7 +168,8 @@ export default function CatalogScreen() {
         setBusy(`Adding ${++done} of ${list.length}…`);
         total += await addVariantToWardrobe(v);
       }
-      toast(total === 1 ? 'Added to your wardrobe.' : `${total} pieces added to your wardrobe.`);
+      const where = mode === 'cloud' ? 'saved to your account' : 'saved';
+      toast(total === 1 ? `Added and ${where}.` : `${total} pieces added and ${where}.`);
       navigate('/wardrobe');
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -178,7 +231,7 @@ export default function CatalogScreen() {
       <div className="cat-body" ref={scroller}>
         {!query && group !== 'all' && <p className="cat-blurb">{GROUPS.find((g) => g.id === group)?.blurb}. Tap to select — pick as many as you like.</p>}
         {query && <p className="cat-blurb">{types.length ? `Results for “${query}”` : `Nothing matches “${query}”.`}</p>}
-        {types.map((t) => (
+        {photosReady && types.map((t) => (
           <Section
             key={t.id}
             type={t}
@@ -207,7 +260,7 @@ export default function CatalogScreen() {
       <div className={`tray${selected.size ? ' show' : ''}`} aria-hidden={!selected.size}>
         <div className="tray-thumbs">
           {[...selected.values()].slice(-4).map((v) => (
-            <img key={v.key} src={previewUrl(v)} alt="" />
+            <TrayThumb key={v.key} v={v} />
           ))}
           {selected.size > 4 && <span className="tray-more">+{selected.size - 4}</span>}
         </div>
