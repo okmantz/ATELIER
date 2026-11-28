@@ -13,6 +13,7 @@ import { Chip, Empty, Field, Range, ScreenHeader, Segmented, Toggle } from '../.
 import { Sheet } from '../../components/Sheet';
 import { GarmentThumb } from '../../components/GarmentCard';
 import { Icon } from '../../components/Icons';
+import { useIsDesktop } from '../../components/useMediaQuery';
 import { buildScene } from '../outfit-studio/layouts';
 import { OutfitCard } from './OutfitCard';
 
@@ -23,6 +24,8 @@ export default function DiscoverScreen() {
   const [results, setResults] = useState<GeneratedOutfit[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(true);
+  const isDesktop = useIsDesktop();
+  const panelOpen = controlsOpen || isDesktop;
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [swap, setSwap] = useState<{ outfitId: string; garment: Garment } | null>(null);
   const seed = useRef(Math.floor(Math.random() * 90000) + 1);
@@ -111,9 +114,10 @@ export default function DiscoverScreen() {
   const lowWardrobe = garments && garments.length < 4;
 
   return (
-    <div className="page">
+    <div className="page page-discover">
       <ScreenHeader eyebrow="The outfit atelier" title="Outfits" sub="Looks composed from what you own — colour, formality and layering." />
 
+      <div className="disc-side">
       {anchor && (
         <div className="anchor">
           <GarmentThumb garment={anchor} className="mini" />
@@ -127,13 +131,13 @@ export default function DiscoverScreen() {
       )}
 
       <section className="panel">
-        <button type="button" className="panel-head" onClick={() => setControlsOpen((o) => !o)}>
+        <button type="button" className="panel-head" onClick={() => setControlsOpen((o) => !o)} aria-expanded={panelOpen}>
           <span className="eyebrow">
             {OCCASIONS.find((o) => o.id === d.occasion)?.label} · {d.season === 'any' ? 'Any season' : d.season} · formality {d.formality}/5
           </span>
-          <Icon name={controlsOpen ? 'up' : 'down'} size={18} />
+          <Icon name={panelOpen ? 'up' : 'down'} size={18} />
         </button>
-        {controlsOpen && (
+        {panelOpen && (
           <div className="panel-body">
             <Field label="Occasion">
               <div className="chips">
@@ -194,6 +198,16 @@ export default function DiscoverScreen() {
       </button>
 
       {lowWardrobe && <p className="hint center">Add a few more pieces — a top, bottoms and shoes (or a dress) — for richer results.</p>}
+      </div>
+
+      <div className="disc-main">
+      {!results && !busy && (
+        <div className="disc-placeholder">
+          <span className="disc-ph-ico"><Icon name="discover" size={28} /></span>
+          <h2 className="serif">Your looks appear here</h2>
+          <p>Choose an occasion and season, then compose. Every look is scored on colour, formality, layering and season.</p>
+        </div>
+      )}
 
       {results && results.length === 0 && (
         <Empty title="No complete looks yet.">
@@ -216,6 +230,8 @@ export default function DiscoverScreen() {
             onWear={() => void doWear(o)}
           />
         ))}
+      </div>
+
       </div>
 
       <Sheet open={!!swap} onClose={() => setSwap(null)} eyebrow="Swap" title={swap ? `Replace ${swap.garment.name}` : ''} tall>

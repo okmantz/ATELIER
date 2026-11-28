@@ -68,7 +68,7 @@ export default function CalendarScreen() {
   const prettyDay = day ? new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : '';
 
   return (
-    <div className="page">
+    <div className="page page-calendar">
       <ScreenHeader eyebrow="The diary" title="Plan" sub="Plan what you’ll wear and keep a record of what you did." />
 
       <div className="month-bar">

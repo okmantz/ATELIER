@@ -148,11 +148,24 @@ export function ScreenHeader({ eyebrow, title, sub, actions, back, settings = tr
       <div className="sh-actions">
         {actions}
         {settings && (
-          <button type="button" className="sh-btn" onClick={() => navigate('/settings')} aria-label="Settings">
+          <button type="button" className="sh-btn sh-settings" onClick={() => navigate('/settings')} aria-label="Settings">
             <Icon name="settings" size={20} />
           </button>
         )}
       </div>
     </header>
+  );
+}
+
+/** Placeholder card shown while the wardrobe is loading. */
+export function SkeletonCard() {
+  return (
+    <div className="gcard skel" aria-hidden="true">
+      <div className="gcard-media" />
+      <div className="gcard-meta">
+        <span className="skel-line" />
+        <span className="skel-line short" />
+      </div>
+    </div>
   );
 }

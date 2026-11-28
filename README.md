@@ -59,6 +59,14 @@ Because data is stored per browser, use the **same installed app** each time and
 
 A single outfit never mixes men's-only and women's-only pieces; unisex pieces go with either.
 
+## Design system
+
+All screens share one mobile-first design language, defined in `src/styles/tokens.css` (colours, light/dark) and `src/styles/design.css` (the final layer: spacing, radii, shadows, components, breakpoints).
+
+- **Phones (< 600 px)** — floating bottom dock, two-up piece grid with a compact three-up option, sheets slide up from the bottom.
+- **Tablets (600–959 px)** — same dock, roomier auto-fitting grids.
+- **Laptops & desktops (≥ 960 px)** — sidebar navigation, wide content, sheets become centred modals, Outfits shows controls beside the looks, the Studio and the piece editor use a two-column workspace.
+
 ## Project structure
 
 ```

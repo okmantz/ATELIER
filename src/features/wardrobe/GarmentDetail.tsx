@@ -41,12 +41,28 @@ export default function GarmentDetail() {
   };
 
   return (
-    <Sheet open onClose={close} tall eyebrow={g ? `${CATEGORY_LABELS[g.category]} · ${g.subcategory}` : undefined} title={g?.name ?? 'Piece'}>
+    <Sheet open onClose={close} tall wide eyebrow={g ? `${CATEGORY_LABELS[g.category]} · ${g.subcategory}` : undefined} title={g?.name ?? 'Piece'}>
       {!g ? (
         <p className="hint">This piece is no longer available.</p>
       ) : (
         <div className="detail">
           <div className="detail-media">{url ? <img src={url} alt={g.name} /> : <div className="gthumb-ph" style={{ background: g.primaryColor }} />}</div>
+
+          <div className="detail-side">
+          <div className="detail-stats">
+            <div>
+              <b className="serif">{g.wearCount}</b>
+              <small>{g.wearCount === 1 ? 'wear' : 'wears'}</small>
+            </div>
+            <div>
+              <b className="serif">{g.lastWorn ? new Date(`${g.lastWorn}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—'}</b>
+              <small>last worn</small>
+            </div>
+            <div>
+              <b className="serif">{g.purchasePrice != null && g.purchasePrice > 0 ? (g.purchasePrice / Math.max(1, g.wearCount)).toFixed(g.purchasePrice / Math.max(1, g.wearCount) >= 100 ? 0 : 2) : '—'}</b>
+              <small>per wear</small>
+            </div>
+          </div>
 
           <div className="detail-actions">
             <button type="button" className={`btn ghost${g.favorite ? ' on' : ''}`} onClick={() => act(() => toggleFavorite(g.id))}>
@@ -100,18 +116,10 @@ export default function GarmentDetail() {
               <dt>Occasions</dt>
               <dd className="cap">{g.occasions.length ? g.occasions.join(', ') : 'Any'}</dd>
             </div>
-            <div>
-              <dt>Worn</dt>
-              <dd>
-                {g.wearCount}× {g.lastWorn ? `· last ${g.lastWorn}` : ''}
-              </dd>
-            </div>
             {g.purchasePrice != null && g.purchasePrice > 0 && (
               <div>
-                <dt>Cost per wear</dt>
-                <dd>
-                  {(g.purchasePrice / Math.max(1, g.wearCount)).toFixed(2)} <small>(paid {g.purchasePrice})</small>
-                </dd>
+                <dt>Paid</dt>
+                <dd>{g.purchasePrice}</dd>
               </div>
             )}
             {(g.brand || g.size) && (
@@ -145,6 +153,7 @@ export default function GarmentDetail() {
             <button type="button" className="btn ghost danger-text" onClick={del}>
               <Icon name="trash" size={18} /> Delete
             </button>
+          </div>
           </div>
         </div>
       )}

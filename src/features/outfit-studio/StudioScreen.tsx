@@ -55,7 +55,7 @@ export default function StudioScreen() {
   };
 
   return (
-    <div className="page">
+    <div className="page page-studio">
       <ScreenHeader eyebrow="The mockup studio" title="Studio" sub="Arrange pieces as a flat-lay, or dress a form — layer by layer." />
       <Segmented<SceneMode>
         value={mode}

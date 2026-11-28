@@ -4,6 +4,7 @@ import AuthScreen from '../account/AuthScreen';
 import { AppProvider, useApp } from './AppContext';
 import { matchRoute } from './routes';
 import { BottomNavigation } from '../components/BottomNavigation';
+import { Sidebar } from '../components/Sidebar';
 import { AddSheet } from '../components/AddSheet';
 import WardrobeScreen from '../features/wardrobe/WardrobeScreen';
 import GarmentDetail from '../features/wardrobe/GarmentDetail';
@@ -30,7 +31,8 @@ function Shell() {
   const editKey = m.name === 'garment-edit' ? `edit-${m.param}` : m.name === 'garment-new' ? `new-${route}` : m.name;
 
   return (
-    <div className="app">
+    <div className={`app${m.fullscreen ? ' app-full' : ''}`}>
+      {!m.fullscreen && <Sidebar active={m.name === 'settings' ? 'settings' : m.tab} onNavigate={navigate} onAdd={() => setAddOpen(true)} />}
       <main className="screen" key={editKey}>
         {m.name === 'wardrobe' && <WardrobeScreen />}
         {m.name === 'catalog' && <CatalogScreen />}

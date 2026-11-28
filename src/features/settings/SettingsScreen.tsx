@@ -196,7 +196,7 @@ export default function SettingsScreen() {
   const pct = storage && storage.quota ? (storage.usage / storage.quota) * 100 : 0;
 
   return (
-    <div className="page">
+    <div className="page page-settings">
       <ScreenHeader eyebrow="Preferences" title="Settings" back settings={false} />
 
       <AccountSection />

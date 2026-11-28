@@ -16,6 +16,7 @@ import './styles/editorial.css';
 import './styles/redesign.css';
 import './styles/polish.css';
 import './styles/account.css';
+import './styles/design.css';
 import App from './app/App';
 
 registerSW({ immediate: true });

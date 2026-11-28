@@ -64,7 +64,8 @@ export default function StudioEditor() {
 
   const H = sceneHeight(scene);
   // Keep the board comfortably on screen without scrolling the page.
-  const maxH = Math.max(300, (typeof window !== 'undefined' ? window.innerHeight : 800) * 0.56);
+  const wideScreen = typeof window !== 'undefined' && window.innerWidth >= 960;
+  const maxH = Math.max(300, (typeof window !== 'undefined' ? window.innerHeight : 800) * (wideScreen ? 0.74 : 0.56));
   const displayW = Math.max(220, Math.min(holderW, (maxH * CANVAS_W) / H));
 
   const onItem = (id: string, patch: Partial<SceneItem>) => edit((s) => ({ ...s, items: s.items.map((i) => (i.garmentId === id ? { ...i, ...patch } : i)) }));
@@ -215,6 +216,7 @@ export default function StudioEditor() {
         </button>
       </header>
 
+      <div className="studio-main">
       <div className="stage-floor" ref={holder}>
         <div className="stage-wrap" style={{ width: displayW }}>
           <StudioCanvas
@@ -240,7 +242,9 @@ export default function StudioEditor() {
           <Icon name="share" size={16} /> Share
         </button>
       </div>
+      </div>
 
+      <div className="studio-side">
       <Segmented<Tab>
         value={tab}
         onChange={setTab}
@@ -395,6 +399,7 @@ export default function StudioEditor() {
             </div>
           </>
         )}
+      </div>
       </div>
 
       {picker && garments && (

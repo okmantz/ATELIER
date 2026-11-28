@@ -10,6 +10,7 @@ export function Sheet({
   children,
   footer,
   tall,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   tall?: boolean;
+  wide?: boolean;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -34,7 +36,7 @@ export function Sheet({
   if (!open) return null;
   return createPortal(
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className={`sheet${tall ? ' tall' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet${tall ? ' tall' : ''}${wide ? ' wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-grab" />
         <header className="sheet-head">
           <div>

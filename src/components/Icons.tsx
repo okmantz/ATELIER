@@ -51,6 +51,7 @@ const P: Record<string, string> = {
   level: 'M3 12h18 M12 3v18 M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z M4.5 20a7.5 7.5 0 0 1 15 0',
+  grid3: 'M4 4h4v4H4V4Z M10 4h4v4h-4V4Z M16 4h4v4h-4V4Z M4 10h4v4H4v-4Z M10 10h4v4h-4v-4Z M16 10h4v4h-4v-4Z M4 16h4v4H4v-4Z M10 16h4v4h-4v-4Z M16 16h4v4h-4v-4Z',
   star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8L12 3.5Z',
 };
 
